@@ -163,27 +163,10 @@ runs:
       env:
         ONECLOUD_VERSION: ${{ inputs.ONECLOUD_VERSION }}
       run: |
-        # 将版本提升到和ONECLOUD_VERSION一致
-        sed -i \
-          -e 's/KERNEL_MAJOR_MINOR="6\.12"/KERNEL_MAJOR_MINOR="6.18"/' \
-          -e 's/KERNELBRANCH="tag:v6\.12\.28"/KERNELBRANCH="tag:v${{ inputs.ONECLOUD_VERSION }}"/' \
-          build/config/sources/families/include/meson_common.inc
-        
-        #onecloud sid版本不支持avahi-autoipd 将其注释掉
-        sed -i 's/^avahi-autoipd$/# avahi-autoipd/' build/config/cli/sid/main/packages.additional
-        
-        echo "----- meson_common.inc 版本行 -----"
-        grep -n 'KERNEL_MAJOR_MINOR\|KERNELBRANCH' build/config/sources/families/include/meson_common.inc || true
-        
-        rm build/patch/kernel/archive/meson-6.12/0052-drm-meson-Describe-the-HDMI-PHY-frequency-limits-of-.patch
-        curl -fsSL -o build/patch/kernel/archive/meson-6.12/0052-drm-meson-Describe-the-HDMI-PHY-frequency-limits-of-.patch \
-          https://github.com/rmoyulong/Template/raw/refs/heads/master/patch/0052-drm-meson-Describe-the-HDMI-PHY-frequency-limits-of-.patch
-        grep -n 'KERNEL_MAJOR_MINOR\|KERNELBRANCH' build/config/sources/families/include/meson_common.inc || true  
-        ls build/patch/kernel/archive/meson-6.12/0052-*
-        
         # 抬升到 6.18: 辅助脚本随 rmoyulong/armbian 仓库 checkout 落到 build/ 根目录
         bash build/prepare_onecloud_618.sh
-        
+        echo "----- meson_common.inc 版本行 -----"
+        grep -n 'KERNEL_MAJOR_MINOR\|KERNELBRANCH' build/config/sources/families/include/meson_common.inc || true
         echo "----- meson-6.18 补丁数 -----"
         ls -1 build/patch/kernel/archive/meson-6.18/ | wc -l
         
