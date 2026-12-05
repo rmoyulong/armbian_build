@@ -33,6 +33,18 @@ else
   [[ "${V}" == v* ]] && KERNEL_TAG_VAL="${V}" || KERNEL_TAG_VAL="v${V}"
 fi
 
+[[ -f "${SRC_FAMILY}" ]] || { echo "[ERR] 找不到 ${SRC_FAMILY} (BUILD_DIR=${BUILD_DIR})"; exit 1; }
+[[ -d "${SRC_PATCHDIR}" ]] || { echo "[ERR] 找不到 ${SRC_PATCHDIR}"; exit 1; }
+
+echo "== 1) 抬升 KERNEL_MAJOR_MINOR / KERNELBRANCH (${KERNEL_MM} / ${KERNEL_TAG_VAL}) =="
+# major.minor: 把 current 分支里的 6.12 抬到目标版本
+sed -i -E "s|(declare -g KERNEL_MAJOR_MINOR=\")6\\.12(\")|\1${KERNEL_MM}\2|" "${SRC_FAMILY}"
+# KERNELBRANCH: 兼容 tag:v6.12.xx(可能带行尾注释) 两种写法
+sed -i -E "s|(declare -g KERNELBRANCH=\")tag:v6\\.12[^\"]*(\".*)|\1tag:${KERNEL_TAG_VAL}\2|" "${SRC_FAMILY}"
+
+grep -n 'KERNEL_MAJOR_MINOR\|KERNELBRANCH' "${SRC_FAMILY}" | grep -E "${KERNEL_MM}|${KERNEL_TAG_VAL}" \
+  || { echo "[ERR] 版本行替换失败, 请检查 ${SRC_FAMILY} 原文格式"; exit 1; }
+
 # ---- 生成 6.18 补丁目录 ----------------------------------------------------
 echo "== 2) 由 meson-6.12 生成 meson-6.18 =="
 rm -rf "${DST_PATCHDIR}"
@@ -40,6 +52,15 @@ mkdir -p "${DST_PATCHDIR}"
 cp -a "${SRC_PATCHDIR}/." "${DST_PATCHDIR}/"
 # 上一轮可能留下的 .disabled 先复位, 保证可重复执行
 find "${DST_PATCHDIR}" -name '*.patch.disabled' -exec sh -c 'mv "$1" "${1%.disabled}"' _ {} \; 2>/dev/null || true
+
+# ---- 覆盖 0052 (沿用你原工作流的外部依赖) ---------------------------------
+OVR="${DST_PATCHDIR}/0052-drm-meson-Describe-the-HDMI-PHY-frequency-limits-of-.patch"
+if [[ -f "${OVR}" ]]; then
+  echo "== 3) 覆盖 0052 HDMI PHY 补丁 (rmoyulong/Template) =="
+  curl -L --retry 3 -o "${OVR}" \
+    "https://raw.githubusercontent.com/rmoyulong/Template/master/patch/0052-drm-meson-Describe-the-HDMI-PHY-frequency-limits-of-.patch" \
+    || echo "[WARN] 0052 下载失败(headless 下它会被禁用, 可忽略)"
+fi
 
 # ---- 补丁黑名单 ------------------------------------------------------------
 # 子串匹配补丁文件名, 命中即改名 .disabled 跳过
