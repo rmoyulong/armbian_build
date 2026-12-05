@@ -53,6 +53,15 @@ cp -a "${SRC_PATCHDIR}/." "${DST_PATCHDIR}/"
 # 上一轮可能留下的 .disabled 先复位, 保证可重复执行
 find "${DST_PATCHDIR}" -name '*.patch.disabled' -exec sh -c 'mv "$1" "${1%.disabled}"' _ {} \; 2>/dev/null || true
 
+# ---- 覆盖 0052 (沿用你原工作流的外部依赖) ---------------------------------
+OVR="${DST_PATCHDIR}/0052-drm-meson-Describe-the-HDMI-PHY-frequency-limits-of-.patch"
+if [[ -f "${OVR}" ]]; then
+  echo "== 3) 覆盖 0052 HDMI PHY 补丁 (rmoyulong/Template) =="
+  curl -L --retry 3 -o "${OVR}" \
+    "https://raw.githubusercontent.com/rmoyulong/Template/master/patch/0052-drm-meson-Describe-the-HDMI-PHY-frequency-limits-of-.patch" \
+    || echo "[WARN] 0052 下载失败(headless 下它会被禁用, 可忽略)"
+fi
+
 # ---- 补丁黑名单 ------------------------------------------------------------
 # 子串匹配补丁文件名, 命中即改名 .disabled 跳过
 DISABLE_KEYS=()
