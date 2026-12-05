@@ -1,0 +1,85 @@
+###############################################################################
+# fix-symlinks.yml
+#
+# 一次性修复工作流：在 Linux runner 上把因「打包下载 + git push」丢失的
+# 符号链接(99 个)与可执行位重新建好，并直接推回本仓库。
+#
+# 放置位置：本仓库 .github/workflows/fix-symlinks.yml
+# 运行方式：Actions -> restore-symlinks -> Run workflow
+#
+# 注意：需要仓库 Settings -> Actions -> Workflow permissions 设为
+#       "Read and write permissions"，否则 git push 会被拒绝。
+###############################################################################
+name: restore-symlinks
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_branch:
+        description: "要修复的分支"
+        required: true
+        default: "6.18"
+      source_repo:
+        description: "作为符号链接清单来源的源仓库"
+        required: true
+        default: "https://github.com/zhonghui3/build.git"
+      source_branch:
+        description: "源仓库分支"
+        required: true
+        default: "main"
+
+permissions:
+  contents: write
+
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出要修复的分支
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.target_branch }}
+          fetch-depth: 0
+
+      - name: 还原符号链接与可执行位
+        run: |
+          set -euo pipefail
+          git config core.symlinks true
+
+          # 1) 取源仓库的 symlink / 可执行位清单
+          git clone --quiet --depth 1 --branch "${{ inputs.source_branch }}" \
+            "${{ inputs.source_repo }}" /tmp/src
+          git -C /tmp/src ls-tree -r HEAD | awk '$1=="120000"{print $4}' > /tmp/symlinks.txt
+          git -C /tmp/src ls-tree -r HEAD | awk '$1=="100755"{print $4}' > /tmp/execs.txt
+          echo "源仓库符号链接: $(wc -l < /tmp/symlinks.txt) 个；可执行文件: $(wc -l < /tmp/execs.txt) 个"
+
+          # 2) 当前索引里的符号链接数（修复前应为 0）
+          echo "修复前 symlink 数: $(git ls-files -s | awk '$1=="120000"' | wc -l)"
+
+          # 3) 普通文件 -> 符号链接
+          while IFS= read -r p; do
+            [ -n "$p" ] || continue
+            [ -L "$p" ] && continue
+            [ -f "$p" ] || continue
+            tgt="$(cat "$p")"
+            case "$tgt" in
+              *$'\n'*|"") echo "skip(not a link target): $p"; continue ;;
+            esac
+            rm -f "$p"
+            ln -s "$tgt" "$p"
+          done < /tmp/symlinks.txt
+
+          # 4) 恢复可执行位
+          while IFS= read -r p; do
+            if [ -f "$p" ]; then chmod +x "$p"; fi
+          done < /tmp/execs.txt
+
+          # 5) 校验 + 提交推送
+          git add -A
+          echo "修复后 symlink 数(应为 99): $(git ls-files -s | awk '$1=="120000"' | wc -l)"
+          echo "compile.sh mode(应为 100755): $(git ls-files -s compile.sh | awk '{print $1}')"
+          echo "----- 变更概览 -----"
+          git status --short | head -30
+          git -c user.name=github-actions -c user.email=actions@github.com \
+            commit -m "fix: restore 99 symlinks and exec bits lost during migration" || echo "无改动可提交"
+          git push origin HEAD:${{ inputs.target_branch }}
