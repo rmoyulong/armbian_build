@@ -172,11 +172,11 @@ runs:
         echo "增加权限、转换win==>linux换行符"
         sudo chmod +x build/*.sh
         
-        # 列出build目录含 CRLF 的 .sh 文件
-        grep -rlI $'\r' --include='*.sh' build/
+        # 列出含build目录下含 CRLF 的文件；没有匹配时也返回 0
+        grep -rlI $'\r' --include='*.sh' build/ || true
 
-        # 确认后统一转换build目录的 .sh 文件
-        find build -type f -name '*.sh' -exec sed -i 's/\r$//' {} +     
+        # 转换；find 没找到文件时本身返回 0，不会因空而失败
+        find build -type f -name '*.sh' -exec sed -i 's/\r$//' {} +    
         
         # 将版本提升到和ONECLOUD_VERSION一致
         sed -i 's/6\.18\.66\b/${{ inputs.ONECLOUD_VERSION }}/g' build/prepare_onecloud_618.sh
