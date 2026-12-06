@@ -75,6 +75,16 @@ if [[ -f "${OVR}" ]]; then
   fi
 fi
 
+echo "== 3.5) 覆盖 0009（7.4 重定基）=="
+TARGET_0009="build/patch/kernel/archive/meson-7.4/0009-usb-common-usb-conn-gpio-Fall-back-to-polling-the-GP.patch"
+URL_0009="https://raw.githubusercontent.com/rmoyulong/Template/master/patch/0009-usb-common-usb-conn-gpio-Fall-back-to-polling-the-GP.patch"
+if curl -fsSL "$URL_0009" -o /tmp/0009_7.4_usb.patch && grep -q "usb_conn_gpio_start_polling" /tmp/00009_7.4_usb.patch; then
+  cp /tmp/0009_7.4_usb.patch "$TARGET_0009"
+  echo "   0009 已覆盖（rebased for 7.4）"
+else
+  echo "   [WARN] 0009 下载或校验失败"
+fi
+
 # ---- 补丁黑名单 ------------------------------------------------------------
 # 子串匹配补丁文件名, 命中即改名 .disabled 跳过
 DISABLE_KEYS=()
