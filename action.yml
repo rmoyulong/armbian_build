@@ -163,7 +163,12 @@ runs:
       env:
         ONECLOUD_VERSION: ${{ inputs.ONECLOUD_VERSION }}
       run: |
-        apt install dos2unix -y
+        # 列出含 CRLF 的 .sh
+        grep -rlI $'\r' --include='build/*.sh' .
+
+        # 确认后统一转换
+        find . -type f -name 'build/*.sh' -exec sed -i 's/\r$//' {} +  
+        
         # 将版本提升到和ONECLOUD_VERSION一致
         sed -i \
           -e 's/KERNELBRANCH="tag:v6\.12\.28"/KERNELBRANCH="tag:v${{ inputs.ONECLOUD_VERSION }}"/' \
@@ -172,7 +177,6 @@ runs:
         #onecloud sid版本不支持avahi-autoipd 将其注释掉
         #sed -i 's/^avahi-autoipd$/# avahi-autoipd/' build/config/cli/sid/main/packages.additional
         #cli更新最新的包
-        dos2unix build/*.sh
         bash build/cli_update.sh
         
         rm build/patch/kernel/archive/meson-6.12/0052-drm-meson-Describe-the-HDMI-PHY-frequency-limits-of-.patch
