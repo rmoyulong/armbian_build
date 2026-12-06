@@ -163,11 +163,14 @@ runs:
       env:
         ONECLOUD_VERSION: ${{ inputs.ONECLOUD_VERSION }}
       run: |
-        # 列出含 CRLF 的 .sh
-        grep -rlI $'\r' --include='build/*.sh' .
+        #加权限
+        sudo chmod +x build/*.sh
+        
+        # 列出build目录含 CRLF 的 .sh 文件
+        grep -rlI $'\r' --include='*.sh' build/
 
-        # 确认后统一转换
-        find . -type f -name 'build/*.sh' -exec sed -i 's/\r$//' {} +     
+        # 确认后统一转换build目录的 .sh 文件
+        find build -type f -name '*.sh' -exec sed -i 's/\r$//' {} +     
         
         #onecloud sid版本不支持avahi-autoipd 将其注释掉
         #sed -i 's/^avahi-autoipd$/# avahi-autoipd/' build/config/cli/sid/main/packages.additional
@@ -183,9 +186,6 @@ runs:
         echo "----- meson-6.18 补丁数 -----"
         ls -1 build/patch/kernel/archive/meson-6.18/ | wc -l
         
-        #加权限
-        sudo chmod +x build/compile.sh
-  
     - shell: bash
       env:
         GH_TOKEN: ${{ inputs.armbian_token }}
