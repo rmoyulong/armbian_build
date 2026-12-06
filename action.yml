@@ -176,7 +176,7 @@ runs:
         grep -rlI $'\r' --include='*.sh' build/
 
         # 确认后统一转换build目录的 .sh 文件
-        find build -type f -name '*.sh' -exec sed -i 's/\r$//' {} +      
+        find build -type f -name '*.sh' -exec sed -i 's/\r$//' {} +     
         
         # 将版本提升到和ONECLOUD_VERSION一致
         sed -i 's/6\.18\.66\b/${{ inputs.ONECLOUD_VERSION }}/g' build/prepare_onecloud_618.sh
@@ -187,6 +187,7 @@ runs:
         grep -n 'KERNEL_MAJOR_MINOR\|KERNELBRANCH' build/config/sources/families/include/meson_common.inc || true
         echo "----- meson-6.18 补丁数 -----"
         ls -1 build/patch/kernel/archive/meson-6.18/ | wc -l
+        
   
     - shell: bash
       env:
