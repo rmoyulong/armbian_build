@@ -216,7 +216,8 @@ runs:
         #echo "cli: 更新最新的包..."
         #bash build/cli_update.sh
         
-        echo "替换0052补丁..."
+        echo "替换0052补丁,删除报错的ix-CVE-2026-98432补丁..."
+        rm build/patch/kernel/archive/meson-6.12/fix-CVE-2026-98432.patch
         rm build/patch/kernel/archive/meson-6.12/0052-drm-meson-Describe-the-HDMI-PHY-frequency-limits-of-.patch
         curl -fsSL -o build/patch/kernel/archive/meson-6.12/0052-drm-meson-Describe-the-HDMI-PHY-frequency-limits-of-.patch \
           https://github.com/rmoyulong/Template/raw/refs/heads/master/patch/0052-drm-meson-Describe-the-HDMI-PHY-frequency-limits-of-.patch
