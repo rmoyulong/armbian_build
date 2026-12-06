@@ -164,6 +164,7 @@ runs:
         ONECLOUD_VERSION: ${{ inputs.ONECLOUD_VERSION }}
       run: |
         #加权限
+        ech "增加权限、转换win==>linux换行符"
         sudo chmod +x build/*.sh
         
         # 列出build目录含 CRLF 的 .sh 文件
@@ -174,12 +175,13 @@ runs:
         
         #onecloud sid版本不支持avahi-autoipd 将其注释掉
         #sed -i 's/^avahi-autoipd$/# avahi-autoipd/' build/config/cli/sid/main/packages.additional
-        #cli更新最新的包
+        echo "cli: 更新最新的包..."
         bash build/cli_update.sh
         
         # 将版本提升到和ONECLOUD_VERSION一致
         sed -i 's/6\.18\.66\b/${{ inputs.ONECLOUD_VERSION }}/g' build/prepare_onecloud_618.sh
         # 抬升到 6.18: 辅助脚本随 rmoyulong/armbian 仓库 checkout 落到 build/ 根目录
+        echo "抬升到 6.18..."
         bash build/prepare_onecloud_618.sh
         echo "----- meson_common.inc 版本行 -----"
         grep -n 'KERNEL_MAJOR_MINOR\|KERNELBRANCH' build/config/sources/families/include/meson_common.inc || true
