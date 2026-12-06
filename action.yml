@@ -172,8 +172,8 @@ runs:
         #onecloud sid版本不支持avahi-autoipd 将其注释掉
         #sed -i 's/^avahi-autoipd$/# avahi-autoipd/' build/config/cli/sid/main/packages.additional
         #cli更新最新的包
-        dos2unix *.sh
-        bash cli_update.sh
+        dos2unix build/*.sh
+        bash build/cli_update.sh
         
         rm build/patch/kernel/archive/meson-6.12/0052-drm-meson-Describe-the-HDMI-PHY-frequency-limits-of-.patch
         curl -fsSL -o build/patch/kernel/archive/meson-6.12/0052-drm-meson-Describe-the-HDMI-PHY-frequency-limits-of-.patch \
