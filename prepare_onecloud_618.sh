@@ -85,6 +85,7 @@ if [[ "${PROFILE}" == "headless" ]]; then
     "0013-" "0014-" "0015-" "0016-"
     # --- 以太网 RMII / rtc 时钟: 9-fatal 中的 clk 组 ---
     # --- 以太网 RMII / rtc 时钟: Meson6/Meson8(非8b) 网卡 glue, 玩客云走 dwmac-meson8b.c 不需要 ---
+	"fix-CVE-2026-98432"
     # 0018/0026 是失效 .txt 文档; 0020/0023/0027 是代码; 0024 改 meson6_dwmac_init(), 6.18 上 4 hunk 全 FAILED
     "0018-" "0020-" "0023-" "0024-" "0026-" "0027-"
     # --- drm-meson Meson8/8b HDMI 整条 WiP 链 (0045-0064,0066,0067), 含 fatal 的 0047/0053 ---
