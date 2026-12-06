@@ -164,13 +164,14 @@ runs:
         ONECLOUD_VERSION: ${{ inputs.ONECLOUD_VERSION }}
       run: |
         #加权限
+        ech "增加权限、转换win==>linux换行符"
         sudo chmod +x build/*.sh
         
-        # 列出含 CRLF 的 .sh
-        grep -rlI $'\r' --include='build/*.sh' .
+        # 列出build目录含 CRLF 的 .sh 文件
+        grep -rlI $'\r' --include='*.sh' build/
 
-        # 确认后统一转换
-        find . -type f -name 'build/*.sh' -exec sed -i 's/\r$//' {} +  
+        # 确认后统一转换build目录的 .sh 文件
+        find build -type f -name '*.sh' -exec sed -i 's/\r$//' {} +     
         
         # 将版本提升到和ONECLOUD_VERSION一致
         sed -i \
@@ -179,9 +180,10 @@ runs:
         
         #onecloud sid版本不支持avahi-autoipd 将其注释掉
         #sed -i 's/^avahi-autoipd$/# avahi-autoipd/' build/config/cli/sid/main/packages.additional
-        #cli更新最新的包
-        bash build/cli_update.sh
+        echo "cli: 更新最新的包..."
+        bash build/cli_update.sh 
         
+        echo "替换0052补丁..."
         rm build/patch/kernel/archive/meson-6.12/0052-drm-meson-Describe-the-HDMI-PHY-frequency-limits-of-.patch
         curl -fsSL -o build/patch/kernel/archive/meson-6.12/0052-drm-meson-Describe-the-HDMI-PHY-frequency-limits-of-.patch \
           https://github.com/rmoyulong/Template/raw/refs/heads/master/patch/0052-drm-meson-Describe-the-HDMI-PHY-frequency-limits-of-.patch
