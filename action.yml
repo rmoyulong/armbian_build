@@ -175,7 +175,7 @@ runs:
 
     - name: "检查build目录下是否有从包含windows CRLF的sh文件"
       shell: bash
-      if: inputs.ONECLOUD_VERSION == *"6.18"*
+      if: inputs.ONECLOUD_VERSION == '6.18'
       run: |
         #加权限
         echo "增加权限、转换win==>linux换行符"
@@ -188,7 +188,7 @@ runs:
         find build -type f -name '*.sh' -exec sed -i 's/\r$//' {} +  
         
     - name: "给玩客云armbian打补丁-version[6.18]"
-      if: inputs.ONECLOUD_VERSION == *"6.18"*
+      if: ${{ startsWith(inputs.ONECLOUD_VERSION, '6.18') }}
       shell: bash
       run: |        
         # 将版本提升到和ONECLOUD_VERSION一致
@@ -202,7 +202,7 @@ runs:
         ls -1 build/patch/kernel/archive/meson-6.18/ | wc -l
 
     - name: "给玩客云armbian打补丁-version[6.12]"
-      if: inputs.ONECLOUD_VERSION == *"6.12"*
+      if: ${{ startsWith(inputs.ONECLOUD_VERSION, '6.12') }}
       shell: bash
       run: |        
         # 将版本提升到和ONECLOUD_VERSION一致
