@@ -22,6 +22,11 @@ inputs:
     description: "玩客云 armbian Linux 7.3小版本"
     required: true
     default: "7.3.8"
+ 
+  ONECLOUD_VERSION_7_4: 
+    description: "玩客云 armbian Linux 7.4小版本"
+    required: true
+    default: "7.4-rc5"
     
   armbian_token:
     description: "GitHub installation access token"
@@ -219,7 +224,21 @@ runs:
         grep -n 'KERNEL_MAJOR_MINOR\|KERNELBRANCH' build/config/sources/families/include/meson_common.inc || true
         echo "----- meson-7.3 补丁数 -----"
         ls -1 build/patch/kernel/archive/meson-7.3/ | wc -l
-        
+
+    - name: "给玩客云armbian打补丁-version[7.4]"
+      if: ${{ startsWith(inputs.ONECLOUD_VERSION, '7.4') }}
+      shell: bash
+      run: |        
+        # 将版本提升到和ONECLOUD_VERSION一致
+        sed -i 's/7\.4\-rc4\b/${{ inputs.ONECLOUD_VERSION_7_4 }}/g' build/prepare_onecloud_74.sh
+        # 抬升到 7.4: 辅助脚本随 rmoyulong/armbian 仓库 checkout 落到 build/ 根目录
+        echo "抬升到 7.4..."
+        bash build/prepare_onecloud_74.sh
+        echo "----- meson_common.inc 版本行 -----"
+        grep -n 'KERNEL_MAJOR_MINOR\|KERNELBRANCH' build/config/sources/families/include/meson_common.inc || true
+        echo "----- meson-7.4 补丁数 -----"
+        ls -1 build/patch/kernel/archive/meson-7.4/ | wc -l 
+ 
     - name: "给玩客云armbian打补丁-version[6.12]"
       if: ${{ startsWith(inputs.ONECLOUD_VERSION, '6.12') }}
       shell: bash
