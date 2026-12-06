@@ -163,6 +163,9 @@ runs:
       env:
         ONECLOUD_VERSION: ${{ inputs.ONECLOUD_VERSION }}
       run: |
+        #加权限
+        sudo chmod +x build/*.sh
+        
         # 列出含 CRLF 的 .sh
         grep -rlI $'\r' --include='build/*.sh' .
 
@@ -186,9 +189,6 @@ runs:
         grep -n 'KERNEL_MAJOR_MINOR\|KERNELBRANCH' build/config/sources/families/include/meson_common.inc || true  
         ls build/patch/kernel/archive/meson-6.12/0052-*
         ls
-        
-        #加权限
-        sudo chmod +x build/compile.sh
         
     - shell: bash
       env:
