@@ -179,9 +179,10 @@ runs:
           build/config/sources/families/include/meson_common.inc
         
         #onecloud sid版本不支持avahi-autoipd 将其注释掉
-        #sed -i 's/^avahi-autoipd$/# avahi-autoipd/' build/config/cli/sid/main/packages.additional
-        echo "cli: 更新最新的包..."
-        bash build/cli_update.sh 
+        sed -i 's/^avahi-autoipd$/# avahi-autoipd/' build/config/cli/sid/main/packages.additional
+        #不能全面提升最新包
+        #echo "cli: 更新最新的包..."
+        #bash build/cli_update.sh
         
         echo "替换0052补丁..."
         rm build/patch/kernel/archive/meson-6.12/0052-drm-meson-Describe-the-HDMI-PHY-frequency-limits-of-.patch
