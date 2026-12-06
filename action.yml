@@ -164,7 +164,7 @@ runs:
         ONECLOUD_VERSION: ${{ inputs.ONECLOUD_VERSION }}
       run: |
         #加权限
-        ech "增加权限、转换win==>linux换行符"
+        echo "增加权限、转换win==>linux换行符"
         sudo chmod +x build/*.sh
         
         # 列出build目录含 CRLF 的 .sh 文件
