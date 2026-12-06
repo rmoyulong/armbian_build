@@ -27,4 +27,9 @@ done
 rm -rf build/packages/bsp/common/*
 cp -rfp ./new_main/packages/bsp/common/* build/packages/bsp/common/
 
+rm -rf build/lib/*
+cp -rfp ./new_main/lib/* build/lib/
+
+cp  -rfp ./new_main/VERSION  build/VERSION
+
 rm -rf new_main
