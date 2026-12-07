@@ -26,7 +26,7 @@ inputs:
   ONECLOUD_VERSION_7_4: 
     description: "玩客云 armbian Linux 7.4小版本"
     required: true
-    default: "7.4-rc5"
+    default: "7.4-rc6"
     
   armbian_token:
     description: "GitHub installation access token"
