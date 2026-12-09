@@ -422,6 +422,24 @@ geolocate() {
 	return 1
 }
 
+# Install the translations for locale $1 on desktop images. armbian-config
+# picks the packages for /etc/default/locale. Without a network, or with an
+# armbian-config that does not have the command, the setup continues.
+install_translations() {
+	local lang=${1%%[.@]*} conf
+	[[ "${desktop_dm:-none}" != none && -n "$lang" && "$lang" != C && "$lang" != POSIX && "$lang" != en_* ]] || return 0
+	command -v armbian-config > /dev/null || return 0
+	echo "Installing translations: ${lang}"
+	# At first boot, unattended-upgrades can hold the dpkg lock: wait for it.
+	conf=$(mktemp) && echo 'DPkg::Lock::Timeout "300";' > "$conf"
+	# stdin from /dev/null: an error message must not wait for Enter.
+	APT_CONFIG="$conf" DIALOG=read DEBIAN_FRONTEND=noninteractive \
+		armbian-config --api module_desktops translations < /dev/null 2>&1 | logger -t armbian-firstlogin
+	((PIPESTATUS[0] == 0)) || echo "Warning: translations not installed, the setup continues"
+	rm -f "$conf"
+	return 0
+}
+
 set_timezone_and_locales() {
 
 	# Grab this machine's public IP address
@@ -703,24 +721,8 @@ set_timezone_and_locales() {
 		fi
 		echo -e "Generating locales: \x1B[92m${LOCALES}\x1B[0m"
 		locale-gen "${LOCALES}" > /dev/null 2>&1
-
-		# setting detected locales only for user (idempotent)
-		for rcfile in /home/"$RealUserName"/.bashrc /home/"$RealUserName"/.xsessionrc; do
-			if [[ ! -e "$rcfile" ]]; then
-				# Create empty file with proper ownership before appending; leave
-				# ownership alone if the file already exists (user may have customized).
-				touch -- "$rcfile"
-				chown -- "$RealUserName":"$RealUserName" "$rcfile"
-			fi
-			if ! grep -q "^export LC_ALL=$LOCALES" "$rcfile" 2>/dev/null; then
-				{
-					cat -- "$rcfile"
-					echo "export LC_ALL=$LOCALES"
-					echo "export LANG=$LOCALES"
-					echo "export LANGUAGE=$LOCALES"
-				} > "${rcfile}.tmp" && atomic_write "${rcfile}.tmp" "$rcfile" "" "$RealUserName:$RealUserName" || return 1
-			fi
-		done
+		# /etc/default/locale sets the language for all sessions.
+		install_translations "${LOCALES}"
 
 	fi
 }
