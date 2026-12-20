@@ -11,17 +11,17 @@ inputs:
   ONECLOUD_VERSION_6_18: 
     description: "玩客云 armbian Linux 6.18小版本"
     required: true
-    default: "6.18.68"
+    default: "6.18.69"
 
   ONECLOUD_VERSION_6_12: 
     description: "玩客云 armbian Linux 6.12小版本"
     required: true
-    default: "6.12.122"
+    default: "6.12.123"
 
   ONECLOUD_VERSION_7_3: 
     description: "玩客云 armbian Linux 7.3小版本"
     required: true
-    default: "7.3.9"
+    default: "7.3.10"
  
   ONECLOUD_VERSION_7_4: 
     description: "玩客云 armbian Linux 7.4小版本"
