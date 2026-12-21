@@ -82,25 +82,25 @@ find "${DST_PATCHDIR}" -name '*.patch.disabled' -exec sh -c 'mv "$1" "${1%.disab
 # 6.18 的正确版本已内置在 patch/kernel/archive/meson-6.18/ (PATCH_PROFILE=hdmi)。
 
 #----- 从6.18分支的6.12库拷贝适配的patch 覆盖 ---------------------------------
-curl -fsSL -o build/patch/kernel/archive/meson-6.12/0046-drm-meson-add-Meson8-Meson8b-Meson8m2-specific-vpu_c.patch \
+curl -fsSL -o build/patch/kernel/archive/meson-6.18/0046-drm-meson-add-Meson8-Meson8b-Meson8m2-specific-vpu_c.patch \
           https://github.com/rmoyulong/armbian_build/raw/refs/heads/6.18/patch/kernel/archive/meson-6.12/0046-drm-meson-add-Meson8-Meson8b-Meson8m2-specific-vpu_c.patch
 
-curl -fsSL -o build/patch/kernel/archive/meson-6.12/0047-drm-meson-Use-24-bits-per-pixel-for-the-framebuffer-.patch \
+curl -fsSL -o build/patch/kernel/archive/meson-6.18/0047-drm-meson-Use-24-bits-per-pixel-for-the-framebuffer-.patch \
           https://github.com/rmoyulong/armbian_build/raw/refs/heads/6.18/patch/kernel/archive/meson-6.12/0047-drm-meson-Use-24-bits-per-pixel-for-the-framebuffer-.patch
 
-curl -fsSL -o build/patch/kernel/archive/meson-6.12/0051-drm-meson-Update-meson_vpu_init-to-work-with-Meson8-.patch \
+curl -fsSL -o build/patch/kernel/archive/meson-6.18/0051-drm-meson-Update-meson_vpu_init-to-work-with-Meson8-.patch \
           https://github.com/rmoyulong/armbian_build/raw/refs/heads/6.18/patch/kernel/archive/meson-6.12/0051-drm-meson-Update-meson_vpu_init-to-work-with-Meson8-.patch
 		  
-curl -fsSL -o build/patch/kernel/archive/meson-6.12/0052-drm-meson-Describe-the-HDMI-PHY-frequency-limits-of-.patch \
+curl -fsSL -o build/patch/kernel/archive/meson-6.18/0052-drm-meson-Describe-the-HDMI-PHY-frequency-limits-of-.patch \
           https://github.com/rmoyulong/armbian_build/raw/refs/heads/6.18/patch/kernel/archive/meson-6.12/0052-drm-meson-Describe-the-HDMI-PHY-frequency-limits-of-.patch
 
-curl -fsSL -o build/patch/kernel/archive/meson-6.12/0053-drm-meson-Update-the-HDMI-encoder-for-Meson8-8b-8m2.patch \
+curl -fsSL -o build/patch/kernel/archive/meson-6.18/0053-drm-meson-Update-the-HDMI-encoder-for-Meson8-8b-8m2.patch \
           https://github.com/rmoyulong/armbian_build/raw/refs/heads/6.18/patch/kernel/archive/meson-6.12/0053-drm-meson-Update-the-HDMI-encoder-for-Meson8-8b-8m2.patch
 
-curl -fsSL -o build/patch/kernel/archive/meson-6.12/0057-drm-meson-Meson8-Meson8b-Meson8m2-VCLK-HACK.patch \
+curl -fsSL -o build/patch/kernel/archive/meson-6.18/0057-drm-meson-Meson8-Meson8b-Meson8m2-VCLK-HACK.patch \
           https://github.com/rmoyulong/armbian_build/raw/refs/heads/6.18/patch/kernel/archive/meson-6.12/0057-drm-meson-Meson8-Meson8b-Meson8m2-VCLK-HACK.patch
 		  
-rm build/patch/kernel/archive/meson-6.12/fix-CVE-2026-98432.patch	  
+rm build/patch/kernel/archive/meson-6.18/fix-CVE-2026-98432.patch	  
 # ---- 补丁黑名单 ------------------------------------------------------------
 # 子串匹配补丁文件名, 命中即改名 .disabled 跳过
 DISABLE_KEYS=()
