@@ -200,7 +200,10 @@ runs:
     - name: "给玩客云armbian打补丁-version[6.18]"
       if: ${{ startsWith(inputs.ONECLOUD_VERSION, '6.18') }}
       shell: bash
-      run: |        
+      run: | 
+        echo "删除报错的fix-CVE-2026-98432补丁..."
+        rm build/patch/kernel/archive/meson-6.12/fix-CVE-2026-98432.patch
+        
         # 将版本提升到和ONECLOUD_VERSION一致
         sed -i 's/6\.18\.66\b/${{ inputs.ONECLOUD_VERSION_6_18 }}/g' build/prepare_onecloud_618.sh
         # 抬升到 6.18: 辅助脚本随 rmoyulong/armbian 仓库 checkout 落到 build/ 根目录
@@ -214,7 +217,10 @@ runs:
     - name: "给玩客云armbian打补丁-version[7.3]"
       if: ${{ startsWith(inputs.ONECLOUD_VERSION, '7.3') }}
       shell: bash
-      run: |        
+      run: | 
+        echo "删除报错的fix-CVE-2026-98432补丁..."
+        rm build/patch/kernel/archive/meson-6.12/fix-CVE-2026-98432.patch
+        
         # 将版本提升到和ONECLOUD_VERSION一致
         sed -i 's/7\.3\.8\b/${{ inputs.ONECLOUD_VERSION_7_3 }}/g' build/prepare_onecloud_73.sh
         # 抬升到 7.3: 辅助脚本随 rmoyulong/armbian 仓库 checkout 落到 build/ 根目录
@@ -228,7 +234,10 @@ runs:
     - name: "给玩客云armbian打补丁-version[7.4]"
       if: ${{ startsWith(inputs.ONECLOUD_VERSION, '7.4') }}
       shell: bash
-      run: |        
+      run: | 
+        echo "删除报错的fix-CVE-2026-98432补丁..."
+        rm build/patch/kernel/archive/meson-6.12/fix-CVE-2026-98432.patch
+        
         # 将版本提升到和ONECLOUD_VERSION一致
         sed -i 's/7\.4\-rc4\b/${{ inputs.ONECLOUD_VERSION_7_4 }}/g' build/prepare_onecloud_74.sh
         # 抬升到 7.4: 辅助脚本随 rmoyulong/armbian 仓库 checkout 落到 build/ 根目录

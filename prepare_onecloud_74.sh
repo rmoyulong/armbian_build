@@ -145,9 +145,7 @@ curl -fsSL -o build/patch/kernel/archive/meson-7.4/0053-drm-meson-Update-the-HDM
           https://github.com/rmoyulong/armbian_build/raw/refs/heads/6.18/patch/kernel/archive/meson-6.12/0053-drm-meson-Update-the-HDMI-encoder-for-Meson8-8b-8m2.patch
 
 curl -fsSL -o build/patch/kernel/archive/meson-7.4/0057-drm-meson-Meson8-Meson8b-Meson8m2-VCLK-HACK.patch \
-          https://github.com/rmoyulong/armbian_build/raw/refs/heads/6.18/patch/kernel/archive/meson-6.12/0057-drm-meson-Meson8-Meson8b-Meson8m2-VCLK-HACK.patch
-		  
-rm build/patch/kernel/archive/meson-7.4/fix-CVE-2026-98432.patch	 
+          https://github.com/rmoyulong/armbian_build/raw/refs/heads/6.18/patch/kernel/archive/meson-6.12/0057-drm-meson-Meson8-Meson8b-Meson8m2-VCLK-HACK.patch 
 
 # ---- 补丁黑名单 ------------------------------------------------------------
 # 子串匹配补丁文件名, 命中即改名 .disabled 跳过

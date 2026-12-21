@@ -136,8 +136,6 @@ curl -fsSL -o build/patch/kernel/archive/meson-6.18/0053-drm-meson-Update-the-HD
 
 curl -fsSL -o build/patch/kernel/archive/meson-6.18/0057-drm-meson-Meson8-Meson8b-Meson8m2-VCLK-HACK.patch \
           https://github.com/rmoyulong/armbian_build/raw/refs/heads/6.18/patch/kernel/archive/meson-6.12/0057-drm-meson-Meson8-Meson8b-Meson8m2-VCLK-HACK.patch
-		  
-rm build/patch/kernel/archive/meson-6.18/fix-CVE-2026-98432.patch	 
 
 # ---- 补丁黑名单 ------------------------------------------------------------
 # 子串匹配补丁文件名, 命中即改名 .disabled 跳过
