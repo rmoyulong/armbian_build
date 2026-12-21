@@ -46,7 +46,7 @@ new file mode 100644
 index 000000000000..111111111111
 --- /dev/null
 +++ b/drivers/gpu/drm/meson/meson_transwitch_hdmi.c
-@@ -0,0 +1,1557 @@
+@@ -0,0 +1,1537 @@
 +// SPDX-License-Identifier: GPL-2.0+
 +/*
 + * Copyright (C) 2021 Martin Blumenstingl <martin.blumenstingl@googlemail.com>
@@ -65,8 +65,6 @@ index 000000000000..111111111111
 +#include <linux/platform_device.h>
 +#include <linux/regmap.h>
 +
-+#include <linux/version.h>
-+
 +#include <drm/display/drm_hdmi_helper.h>
 +#include <drm/drm_atomic_helper.h>
 +#include <drm/drm_bridge.h>
@@ -81,21 +79,6 @@ index 000000000000..111111111111
 +#include <uapi/linux/media-bus-format.h>
 +
 +#include "meson_transwitch_hdmi.h"
-+
-+/*
-+ * Linux 7.3 replaced drm_atomic_state with drm_atomic_commit in the
-+ * bridge atomic callbacks / drm_atomic_get_new_* helpers, and renamed
-+ * the HDMI color format bitmask to BIT(DRM_OUTPUT_COLOR_FORMAT_*).
-+ */
-+#if LINUX_VERSION_CODE >= KERNEL_VERSION(7, 3, 0)
-+#define TXC_ATOMIC_STATE		struct drm_atomic_commit
-+#define TXC_COLOR_FORMAT_YCBCR444	BIT(DRM_OUTPUT_COLOR_FORMAT_YCBCR444)
-+#define TXC_COLOR_FORMAT_YCBCR422	BIT(DRM_OUTPUT_COLOR_FORMAT_YCBCR422)
-+#else
-+#define TXC_ATOMIC_STATE		struct drm_atomic_state
-+#define TXC_COLOR_FORMAT_YCBCR444	DRM_COLOR_FORMAT_YCBCR444
-+#define TXC_COLOR_FORMAT_YCBCR422	DRM_COLOR_FORMAT_YCBCR422
-+#endif
 +
 +#define HDMI_ADDR_PORT					0x0
 +#define HDMI_DATA_PORT					0x4
@@ -604,7 +587,6 @@ index 000000000000..111111111111
 +}
 +
 +static int meson_txc_hdmi_bridge_attach(struct drm_bridge *bridge,
-+					struct drm_encoder *encoder,
 +					enum drm_bridge_attach_flags flags)
 +{
 +	struct meson_txc_hdmi *priv = bridge->driver_private;
@@ -615,7 +597,8 @@ index 000000000000..111111111111
 +		return -EINVAL;
 +	}
 +
-+	return drm_bridge_attach(encoder, priv->next_bridge, bridge, flags);
++	return drm_bridge_attach(bridge->encoder, priv->next_bridge, bridge,
++				 flags);
 +}
 +
 +/* Can return a maximum of 11 possible output formats for a mode/connector */
@@ -655,36 +638,36 @@ index 000000000000..111111111111
 +	 */
 +
 +	if (max_bpc >= 16 && info->bpc == 16) {
-+		if (info->color_formats & TXC_COLOR_FORMAT_YCBCR444)
++		if (info->color_formats & DRM_COLOR_FORMAT_YCBCR444)
 +			output_fmts[i++] = MEDIA_BUS_FMT_YUV16_1X48;
 +
 +		output_fmts[i++] = MEDIA_BUS_FMT_RGB161616_1X48;
 +	}
 +
 +	if (max_bpc >= 12 && info->bpc >= 12) {
-+		if (info->color_formats & TXC_COLOR_FORMAT_YCBCR422)
++		if (info->color_formats & DRM_COLOR_FORMAT_YCBCR422)
 +			output_fmts[i++] = MEDIA_BUS_FMT_UYVY12_1X24;
 +
-+		if (info->color_formats & TXC_COLOR_FORMAT_YCBCR444)
++		if (info->color_formats & DRM_COLOR_FORMAT_YCBCR444)
 +			output_fmts[i++] = MEDIA_BUS_FMT_YUV12_1X36;
 +
 +		output_fmts[i++] = MEDIA_BUS_FMT_RGB121212_1X36;
 +	}
 +
 +	if (max_bpc >= 10 && info->bpc >= 10) {
-+		if (info->color_formats & TXC_COLOR_FORMAT_YCBCR422)
++		if (info->color_formats & DRM_COLOR_FORMAT_YCBCR422)
 +			output_fmts[i++] = MEDIA_BUS_FMT_UYVY10_1X20;
 +
-+		if (info->color_formats & TXC_COLOR_FORMAT_YCBCR444)
++		if (info->color_formats & DRM_COLOR_FORMAT_YCBCR444)
 +			output_fmts[i++] = MEDIA_BUS_FMT_YUV10_1X30;
 +
 +		output_fmts[i++] = MEDIA_BUS_FMT_RGB101010_1X30;
 +	}
 +
-+	if (info->color_formats & TXC_COLOR_FORMAT_YCBCR422)
++	if (info->color_formats & DRM_COLOR_FORMAT_YCBCR422)
 +		output_fmts[i++] = MEDIA_BUS_FMT_UYVY8_1X16;
 +
-+	if (info->color_formats & TXC_COLOR_FORMAT_YCBCR444)
++	if (info->color_formats & DRM_COLOR_FORMAT_YCBCR444)
 +		output_fmts[i++] = MEDIA_BUS_FMT_YUV8_1X24;
 +
 +	/* Default 8bit RGB fallback */
@@ -795,9 +778,10 @@ index 000000000000..111111111111
 +}
 +
 +static void meson_txc_hdmi_bridge_atomic_enable(struct drm_bridge *bridge,
-+						TXC_ATOMIC_STATE *state)
++						struct drm_bridge_state *old_bridge_state)
 +{
 +	struct meson_txc_hdmi *priv = bridge_to_meson_txc_hdmi(bridge);
++	struct drm_atomic_state *state = old_bridge_state->base.state;
 +	enum hdmi_quantization_range quant_range;
 +	struct drm_connector_state *conn_state;
 +	struct drm_bridge_state *bridge_state;
@@ -945,7 +929,7 @@ index 000000000000..111111111111
 +}
 +
 +static void meson_txc_hdmi_bridge_atomic_disable(struct drm_bridge *bridge,
-+						 TXC_ATOMIC_STATE *state)
++						 struct drm_bridge_state *old_bridge_state)
 +{
 +	struct meson_txc_hdmi *priv = bridge_to_meson_txc_hdmi(bridge);
 +
@@ -975,8 +959,7 @@ index 000000000000..111111111111
 +	return MODE_OK;
 +}
 +
-+static enum drm_connector_status meson_txc_hdmi_bridge_detect(struct drm_bridge *bridge,
-+							     struct drm_connector *connector)
++static enum drm_connector_status meson_txc_hdmi_bridge_detect(struct drm_bridge *bridge)
 +{
 +	struct meson_txc_hdmi *priv = bridge_to_meson_txc_hdmi(bridge);
 +	enum drm_connector_status status;
@@ -1052,9 +1035,7 @@ index 000000000000..111111111111
 +static const struct drm_bridge_funcs meson_txc_hdmi_bridge_funcs = {
 +	.atomic_duplicate_state = drm_atomic_helper_bridge_duplicate_state,
 +	.atomic_destroy_state = drm_atomic_helper_bridge_destroy_state,
-+#if LINUX_VERSION_CODE < KERNEL_VERSION(7, 3, 0)
 +	.atomic_reset = drm_atomic_helper_bridge_reset,
-+#endif
 +	.attach = meson_txc_hdmi_bridge_attach,
 +	.atomic_get_output_bus_fmts = meson_txc_hdmi_bridge_atomic_get_output_bus_fmts,
 +	.atomic_get_input_bus_fmts = meson_txc_hdmi_bridge_atomic_get_input_bus_fmts,
@@ -1410,8 +1391,7 @@ index 000000000000..111111111111
 +}
 +
 +static int meson_txc_hdmi_hdmi_codec_get_dai_id(struct snd_soc_component *component,
-+						struct device_node *endpoint,
-+						void *data)
++						struct device_node *endpoint)
 +{
 +	struct of_endpoint of_ep;
 +	int ret;
@@ -1593,7 +1573,7 @@ index 000000000000..111111111111
 +
 +static struct platform_driver meson_txc_hdmi_platform_driver = {
 +	.probe		= meson_txc_hdmi_probe,
-+	.remove		= meson_txc_hdmi_remove,
++	.remove_new	= meson_txc_hdmi_remove,
 +	.driver		= {
 +		.name		= "meson-transwitch-hdmi",
 +		.of_match_table	= meson_txc_hdmi_of_table,
