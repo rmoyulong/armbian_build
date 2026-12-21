@@ -23,7 +23,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BUILD_DIR="${BUILD_DIR:-build}"
-PROFILE="${PATCH_PROFILE:-headless}"
+PROFILE="${PATCH_PROFILE:-hdmi}"
 SRC_FAMILY="${BUILD_DIR}/config/sources/families/include/meson_common.inc"
 SRC_PATCHDIR="${BUILD_DIR}/patch/kernel/archive/meson-6.12"
 DST_PATCHDIR="${BUILD_DIR}/patch/kernel/archive/meson-7.4"
