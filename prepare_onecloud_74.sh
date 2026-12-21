@@ -112,16 +112,6 @@ cp -a "${SRC_PATCHDIR}/." "${DST_PATCHDIR}/"
 # 上一轮可能留下的 .disabled 先复位, 保证可重复执行
 find "${DST_PATCHDIR}" -name '*.patch.disabled' -exec sh -c 'mv "$1" "${1%.disabled}"' _ {} \; 2>/dev/null || true
 
-echo "== 3.5) 覆盖 0009（7.4 重定基）=="
-TARGET_0009="build/patch/kernel/archive/meson-7.4/0009-usb-common-usb-conn-gpio-Fall-back-to-polling-the-GP.patch"
-URL_0009="https://raw.githubusercontent.com/rmoyulong/Template/master/patch/0009-usb-common-usb-conn-gpio-Fall-back-to-polling-the-GP.patch"
-if curl -fsSL "$URL_0009" -o /tmp/0009_7_4_usb.patch && grep -q "usb_conn_gpio_start_polling" /tmp/0009_7_4_usb.patch; then
-  cp /tmp/0009_7_4_usb.patch "$TARGET_0009"
-  echo "   0009 已覆盖（rebased for 7.4）"
-else
-  echo "   [WARN] 0009 下载或校验失败"
-fi
-
 # ---- 0052 不再从 rmoyulong/Template 覆盖 ---------------------------------
 # 该外部补丁把 max_hdmi_phy_freq 写成 KHz 值(1650000 / 2976000),
 # 而 6.18 的 struct meson_drm_soc_limits.max_hdmi_phy_freq 是 Hz,
