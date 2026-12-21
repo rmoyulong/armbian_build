@@ -212,7 +212,7 @@ runs:
           
         v_patch="https://github.com/rmoyulong/armbian_build/raw/refs/heads/6.18/patch/kernel/archive/meson-6.12/0053-drm-meson-Update-the-HDMI-encoder-for-Meson8-8b-8m2.patch"  
         curl -fsSL -o build/patch/kernel/archive/meson-6.12/0053-drm-meson-Update-the-HDMI-encoder-for-Meson8-8b-8m2.patch $v_patch
-        v_patch="https://github.com/rmoyulong/armbian_build/raw/refs/heads/6.18/patch/kernel/archive/meson-6.12/0056-drm-meson-Add-support-for-the-Meson8-8b-8m2-TranSwit.patch" 
+        v_patch="https://github.com/rmoyulong/Template/raw/refs/heads/master/patch/onecloud7.3/0056-drm-meson-Add-support-for-the-Meson8-8b-8m2-TranSwit.patch" 
         curl -fsSL -o build/patch/kernel/archive/meson-6.12/0056-drm-meson-Add-support-for-the-Meson8-8b-8m2-TranSwit.patch $v_patch
         v_patch="https://github.com/rmoyulong/armbian_build/raw/refs/heads/6.18/patch/kernel/archive/meson-6.12/0057-drm-meson-Meson8-Meson8b-Meson8m2-VCLK-HACK.patch" 
         curl -fsSL -o build/patch/kernel/archive/meson-6.12/0057-drm-meson-Meson8-Meson8b-Meson8m2-VCLK-HACK.patch $v_patch
@@ -260,7 +260,7 @@ runs:
         
         echo "== 覆盖 0009（7.4 重定基）=="
         curl -fsSL -o build/patch/kernel/archive/meson-6.12/0009-usb-common-usb-conn-gpio-Fall-back-to-polling-the-GP.patch \
-          https://raw.githubusercontent.com/rmoyulong/Template/master/patch/0009-usb-common-usb-conn-gpio-Fall-back-to-polling-the-GP.patch
+          https://github.com/rmoyulong/Template/raw/refs/heads/master/patch/onecloud7.4/0009-usb-common-usb-conn-gpio-Fall-back-to-polling-the-GP.patch
         
         # 将版本提升到和ONECLOUD_VERSION一致
         sed -i 's/7\.4\-rc4\b/${{ inputs.ONECLOUD_VERSION_7_4 }}/g' build/prepare_onecloud_74.sh
