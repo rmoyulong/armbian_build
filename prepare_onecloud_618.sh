@@ -56,9 +56,20 @@ grep -n 'KERNEL_MAJOR_MINOR\|KERNELBRANCH' "${SRC_FAMILY}" | grep -E "${KERNEL_M
 if [[ "${PROFILE}" == "hdmi" ]]; then
   echo "== 2) PATCH_PROFILE=hdmi: 使用已适配 6.18 的修复补丁集 =="
   [[ -d "${FIXED_PATCHDIR}" ]] || { echo "[ERR] 找不到 ${FIXED_PATCHDIR}"; exit 1; }
-  rm -rf "${DST_PATCHDIR}"
-  mkdir -p "${DST_PATCHDIR}"
-  cp -a "${FIXED_PATCHDIR}/." "${DST_PATCHDIR}/"
+  # CI 中 SCRIPT_DIR 与 BUILD_DIR 同为 build/, FIXED_PATCHDIR 与 DST_PATCHDIR 是同一路径。
+  # 此时若执行 rm -rf 会先自删补丁集, 因此仅在两者不同路径时才复制。
+  FIXED_REAL="$(cd "${FIXED_PATCHDIR}" && pwd -P)"
+  DST_PARENT="$(dirname "${DST_PATCHDIR}")"
+  mkdir -p "${DST_PARENT}"
+  DST_REAL="$(cd "${DST_PARENT}" && pwd -P)/$(basename "${DST_PATCHDIR}")"
+  if [[ "${FIXED_REAL}" != "${DST_REAL}" ]]; then
+    rm -rf "${DST_PATCHDIR}"
+    mkdir -p "${DST_PATCHDIR}"
+    cp -a "${FIXED_PATCHDIR}/." "${DST_PATCHDIR}/"
+  fi
+  # 复位可能残留的 .disabled, 保证 hdmi profile 下全部补丁生效
+  find "${DST_PATCHDIR}" -maxdepth 1 -name '*.patch.disabled' \
+    -exec sh -c 'mv "$1" "${1%.disabled}"' _ {} \; 2>/dev/null || true
   echo "------------------------------------------------------------------"
   echo "VERSION : ${KERNEL_MM} / ${KERNEL_TAG_VAL}   PROFILE=${PROFILE}"
   echo "PATCHDIR: ${DST_PATCHDIR}"
