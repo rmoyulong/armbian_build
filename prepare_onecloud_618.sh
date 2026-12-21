@@ -17,7 +17,7 @@
 #   KERNEL_MM=6.18             major.minor
 #   KERNEL_TAG=v6.18.66        直接指定完整 tag (优先于 ONECLOUD_VERSION)
 #   BUILD_DIR=build            armbian/build 检出目录(CI 中为 build)
-#   PATCH_PROFILE=headless     headless | hdmi | keepall
+#   PATCH_PROFILE=hdmi         headless | hdmi | keepall (默认 hdmi)
 ###############################################################################
 set -euo pipefail
 
@@ -80,8 +80,11 @@ if [[ "${PROFILE}" == "hdmi" ]]; then
       -exec sh -c 'mv "$1" "${1%.disabled}"' _ {} \; 2>/dev/null || true
     HDMI_FAIL_KEYS=(
       "0008-" "0009-" "0012-" "0016-" "0018-" "0020-" "0023-" "0024-"
-      "0026-" "0027-" "0036-" "0060-" "0066-" "generic-Revert-pwm"
+      "0026-" "0027-" "0036-" "0060-" "0062-" "0066-" "generic-Revert-pwm"
     )
+    # 0060(meson8 hdmi_tx 节点)在 6.18 上失效, 因此 0062(meson8 AO-CEC)引用的
+    # <&hdmi_tx> 会悬空, 导致所有 meson8*.dtb 编译报 phandle_references 错误。
+    # 0062 只影响 Meson8(S802) 板, 玩客云是 Meson8b, 其 CEC 由 0064 提供。
     for p in "${DST_PATCHDIR}"/*.patch; do
       [[ -e "$p" ]] || continue
       base="$(basename "$p")"
