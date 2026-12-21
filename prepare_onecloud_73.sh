@@ -55,43 +55,50 @@ cp -a "${SRC_PATCHDIR}/." "${DST_PATCHDIR}/"
 # 上一轮可能留下的 .disabled 先复位, 保证可重复执行
 find "${DST_PATCHDIR}" -name '*.patch.disabled' -exec sh -c 'mv "$1" "${1%.disabled}"' _ {} \; 2>/dev/null || true
 
-# ---- 覆盖 0052 (沿用你原工作流的外部依赖) ---------------------------------
-OVR="${DST_PATCHDIR}/0052-drm-meson-Describe-the-HDMI-PHY-frequency-limits-of-.patch"
-OVR_URL="https://raw.githubusercontent.com/rmoyulong/Template/master/patch/0052-drm-meson-Describe-the-HDMI-PHY-frequency-limits-of-.patch"
-if [[ -f "${OVR}" ]]; then
-  echo "== 3) 覆盖 0052 HDMI PHY 补丁 (rmoyulong/Template) =="
-  OVR_TMP="$(mktemp)"
-  # -f: 404 等 HTTP 错误直接判失败(旧写法不带 -f, 会把 404 页面写进补丁文件)
-  # 先下到临时文件, 校验像补丁后才覆盖, 失败时保留原有 0052 不被破坏
-  if curl -fsSL --retry 3 -o "${OVR_TMP}" "${OVR_URL}" \
-     && [[ -s "${OVR_TMP}" ]] \
-     && grep -qE '^(From |diff --git|--- |\+\+\+ )' "${OVR_TMP}"; then
-    mv "${OVR_TMP}" "${OVR}"
-    echo "   0052 已覆盖: ${OVR_URL}"
-  else
-    rm -f "${OVR_TMP}"
-    echo "[WARN] 0052 下载失败或内容异常: ${OVR_URL} (headless 下它会被禁用, 可忽略)"
-    echo "       请确认 Template 仓库该路径存在; 若不存在, 可改回上游 6.12 的原文件"
-  fi
-fi
+# ---- 0052 不再从 rmoyulong/Template 覆盖 ---------------------------------
+# 该外部补丁把 max_hdmi_phy_freq 写成 KHz 值(1650000 / 2976000),
+# 而 6.18 的 struct meson_drm_soc_limits.max_hdmi_phy_freq 是 Hz,
+# meson_vclk.c 直接用 Hz 频率与之比较, 覆盖后会导致所有 HDMI 模式返回 MODE_CLOCK_HIGH。
+# 6.18 的正确版本已内置在 patch/kernel/archive/meson-6.18/ (PATCH_PROFILE=hdmi)。
 
+#----- 从6.18分支的6.12库拷贝适配的patch 覆盖 ---------------------------------
+curl -fsSL -o build/patch/kernel/archive/meson-6.12/0046-drm-meson-add-Meson8-Meson8b-Meson8m2-specific-vpu_c.patch \
+          https://github.com/rmoyulong/armbian_build/raw/refs/heads/6.18/patch/kernel/archive/meson-6.12/0046-drm-meson-add-Meson8-Meson8b-Meson8m2-specific-vpu_c.patch
+
+curl -fsSL -o build/patch/kernel/archive/meson-6.12/0047-drm-meson-Use-24-bits-per-pixel-for-the-framebuffer-.patch \
+          https://github.com/rmoyulong/armbian_build/raw/refs/heads/6.18/patch/kernel/archive/meson-6.12/0047-drm-meson-Use-24-bits-per-pixel-for-the-framebuffer-.patch
+
+curl -fsSL -o build/patch/kernel/archive/meson-6.12/0051-drm-meson-Update-meson_vpu_init-to-work-with-Meson8-.patch \
+          https://github.com/rmoyulong/armbian_build/raw/refs/heads/6.18/patch/kernel/archive/meson-6.12/0051-drm-meson-Update-meson_vpu_init-to-work-with-Meson8-.patch
+		  
+curl -fsSL -o build/patch/kernel/archive/meson-6.12/0052-drm-meson-Describe-the-HDMI-PHY-frequency-limits-of-.patch \
+          https://github.com/rmoyulong/armbian_build/raw/refs/heads/6.18/patch/kernel/archive/meson-6.12/0052-drm-meson-Describe-the-HDMI-PHY-frequency-limits-of-.patch
+
+curl -fsSL -o build/patch/kernel/archive/meson-6.12/0053-drm-meson-Update-the-HDMI-encoder-for-Meson8-8b-8m2.patch \
+          https://github.com/rmoyulong/armbian_build/raw/refs/heads/6.18/patch/kernel/archive/meson-6.12/0053-drm-meson-Update-the-HDMI-encoder-for-Meson8-8b-8m2.patch
+
+curl -fsSL -o build/patch/kernel/archive/meson-6.12/0057-drm-meson-Meson8-Meson8b-Meson8m2-VCLK-HACK.patch \
+          https://github.com/rmoyulong/armbian_build/raw/refs/heads/6.18/patch/kernel/archive/meson-6.12/0057-drm-meson-Meson8-Meson8b-Meson8m2-VCLK-HACK.patch
+		  
+rm build/patch/kernel/archive/meson-6.12/fix-CVE-2026-98432.patch	  
 # ---- 补丁黑名单 ------------------------------------------------------------
 # 子串匹配补丁文件名, 命中即改名 .disabled 跳过
 DISABLE_KEYS=()
 if [[ "${PROFILE}" == "headless" ]]; then
-  echo "== 4) PATCH_PROFILE=headless: 禁用 HDMI/CVBS 显示链与 7.3 失效补丁 =="
+  echo "== 4) PATCH_PROFILE=headless: 禁用 HDMI/CVBS 显示链与 6.18 失效补丁 =="
   DISABLE_KEYS=(
     # --- CVBS / 复合视频 phy + drm (0013-0016), 0016 fatal ---
     "0013-" "0014-" "0015-" "0016-"
     # --- 以太网 RMII / rtc 时钟: 9-fatal 中的 clk 组 ---
     # --- 以太网 RMII / rtc 时钟: Meson6/Meson8(非8b) 网卡 glue, 玩客云走 dwmac-meson8b.c 不需要 ---
-	"fix-CVE-2026-98432"
-    # 0018/0026 是失效 .txt 文档; 0020/0023/0027 是代码; 0024 改 meson6_dwmac_init(), 7.3 上 4 hunk 全 FAILED
+    # 0018/0026 是失效 .txt 文档; 0020/0023/0027 是代码; 0024 改 meson6_dwmac_init(), 6.18 上 4 hunk 全 FAILED
     "0018-" "0020-" "0023-" "0024-" "0026-" "0027-"
     # --- drm-meson Meson8/8b HDMI 整条 WiP 链 (0045-0064,0066,0067), 含 fatal 的 0047/0053 ---
     "0045-" "0046-" "0047-" "0048-" "0049-" "0050-" "0051-" "0052-"
     "0053-" "0054-" "0055-" "0056-" "0057-" "0058-" "0059-" "0060-"
     "0061-" "0062-" "0063-" "0064-" "0066-" "0067-"
+	#6.12 6.18属于冻结库 fix-CVE-2026-98432还不存在 在主库main已经存在(已经删除)
+    #"fix-CVE-2026-98432"
     # --- PWM 回退 (主要为显示服务, fatal) ---
     "generic-Revert-pwm"
     # --- 玩客云 DTS 的 HDMI 部分: 驱动链移除后必须连同节点去掉, 否则 dtbs 报 undefined symbol ---
@@ -100,7 +107,7 @@ if [[ "${PROFILE}" == "headless" ]]; then
 elif [[ "${PROFILE}" == "keepall" ]]; then
   echo "== 4) PATCH_PROFILE=keepall: 不禁用任何补丁(仅抬版本, 会复现 9 fatal)"
 else
-  echo "[ERR] 未知 PATCH_PROFILE=${PROFILE} (headless|keepall)"; exit 1
+  echo "[ERR] 未知 PATCH_PROFILE=${PROFILE} (headless|hdmi|keepall)"; exit 1
 fi
 
 disabled=0
@@ -126,3 +133,5 @@ echo "PATCHDIR: ${DST_PATCHDIR}"
 echo "禁用补丁: ${disabled}   生效补丁: ${active}"
 echo "保留的关键补丁(应为下列功能): USB2-OTG(0007-0012) / TrustZone(0029-0034) / onecloud-0001 DTS"
 echo "------------------------------------------------------------------"
+
+#sed -i 's/^avahi-autoipd$/# avahi-autoipd/' build/config/cli/sid/main/packages.additional
