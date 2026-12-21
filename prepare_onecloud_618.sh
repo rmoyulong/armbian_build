@@ -23,7 +23,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BUILD_DIR="${BUILD_DIR:-build}"
-PROFILE="${PATCH_PROFILE:-hdmi}"
+PROFILE="${PATCH_PROFILE:-headless}"
 SRC_FAMILY="${BUILD_DIR}/config/sources/families/include/meson_common.inc"
 SRC_PATCHDIR="${BUILD_DIR}/patch/kernel/archive/meson-6.12"
 DST_PATCHDIR="${BUILD_DIR}/patch/kernel/archive/meson-6.18"
@@ -55,21 +55,44 @@ grep -n 'KERNEL_MAJOR_MINOR\|KERNELBRANCH' "${SRC_FAMILY}" | grep -E "${KERNEL_M
 # ---- 生成 6.18 补丁目录 ----------------------------------------------------
 if [[ "${PROFILE}" == "hdmi" ]]; then
   echo "== 2) PATCH_PROFILE=hdmi: 使用已适配 6.18 的修复补丁集 =="
-  [[ -d "${FIXED_PATCHDIR}" ]] || { echo "[ERR] 找不到 ${FIXED_PATCHDIR}"; exit 1; }
-  # CI 中 SCRIPT_DIR 与 BUILD_DIR 同为 build/, FIXED_PATCHDIR 与 DST_PATCHDIR 是同一路径。
-  # 此时若执行 rm -rf 会先自删补丁集, 因此仅在两者不同路径时才复制。
-  FIXED_REAL="$(cd "${FIXED_PATCHDIR}" && pwd -P)"
-  DST_PARENT="$(dirname "${DST_PATCHDIR}")"
-  mkdir -p "${DST_PARENT}"
-  DST_REAL="$(cd "${DST_PARENT}" && pwd -P)/$(basename "${DST_PATCHDIR}")"
-  if [[ "${FIXED_REAL}" != "${DST_REAL}" ]]; then
+  if [[ -d "${FIXED_PATCHDIR}" ]]; then
+    # 优先: 仓库内置的静态 6.18 补丁集(39 个)
+    # CI 中 SCRIPT_DIR 与 BUILD_DIR 同为 build/, FIXED_PATCHDIR 与 DST_PATCHDIR 可能是同一路径,
+    # 此时若执行 rm -rf 会先自删补丁集, 因此仅在两者不同路径时才复制。
+    FIXED_REAL="$(cd "${FIXED_PATCHDIR}" && pwd -P)"
+    DST_PARENT="$(dirname "${DST_PATCHDIR}")"
+    mkdir -p "${DST_PARENT}"
+    DST_REAL="$(cd "${DST_PARENT}" && pwd -P)/$(basename "${DST_PATCHDIR}")"
+    if [[ "${FIXED_REAL}" != "${DST_REAL}" ]]; then
+      rm -rf "${DST_PATCHDIR}"
+      mkdir -p "${DST_PATCHDIR}"
+      cp -a "${FIXED_PATCHDIR}/." "${DST_PATCHDIR}/"
+    fi
+  else
+    # 回退: 由 meson-6.12 生成(其中 0046/0047/0051/0052/0053/0057 已更新为 6.18 适配版),
+    # 仅排除 6.18 上无法应用且与玩客云 HDMI 无关的补丁, 得到同样的 39 个补丁。
+    echo "   [fallback] 未找到静态 meson-6.18, 由 ${SRC_PATCHDIR} 生成"
+    [[ -d "${SRC_PATCHDIR}" ]] || { echo "[ERR] 找不到 ${SRC_PATCHDIR}"; exit 1; }
     rm -rf "${DST_PATCHDIR}"
     mkdir -p "${DST_PATCHDIR}"
-    cp -a "${FIXED_PATCHDIR}/." "${DST_PATCHDIR}/"
+    cp -a "${SRC_PATCHDIR}/." "${DST_PATCHDIR}/"
+    find "${DST_PATCHDIR}" -maxdepth 1 -name '*.patch.disabled' \
+      -exec sh -c 'mv "$1" "${1%.disabled}"' _ {} \; 2>/dev/null || true
+    HDMI_FAIL_KEYS=(
+      "0008-" "0009-" "0012-" "0016-" "0018-" "0020-" "0023-" "0024-"
+      "0026-" "0027-" "0036-" "0060-" "0066-" "generic-Revert-pwm"
+    )
+    for p in "${DST_PATCHDIR}"/*.patch; do
+      [[ -e "$p" ]] || continue
+      base="$(basename "$p")"
+      for k in "${HDMI_FAIL_KEYS[@]}"; do
+        if [[ "$base" == *"$k"* ]]; then
+          mv "$p" "${p}.disabled"
+          break
+        fi
+      done
+    done
   fi
-  # 复位可能残留的 .disabled, 保证 hdmi profile 下全部补丁生效
-  find "${DST_PATCHDIR}" -maxdepth 1 -name '*.patch.disabled' \
-    -exec sh -c 'mv "$1" "${1%.disabled}"' _ {} \; 2>/dev/null || true
   echo "------------------------------------------------------------------"
   echo "VERSION : ${KERNEL_MM} / ${KERNEL_TAG_VAL}   PROFILE=${PROFILE}"
   echo "PATCHDIR: ${DST_PATCHDIR}"
