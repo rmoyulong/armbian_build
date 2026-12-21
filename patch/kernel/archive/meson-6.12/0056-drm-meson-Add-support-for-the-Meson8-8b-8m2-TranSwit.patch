@@ -46,7 +46,7 @@ new file mode 100644
 index 000000000000..111111111111
 --- /dev/null
 +++ b/drivers/gpu/drm/meson/meson_transwitch_hdmi.c
-@@ -0,0 +1,1537 @@
+@@ -0,0 +1,1538 @@
 +// SPDX-License-Identifier: GPL-2.0+
 +/*
 + * Copyright (C) 2021 Martin Blumenstingl <martin.blumenstingl@googlemail.com>
@@ -587,6 +587,7 @@ index 000000000000..111111111111
 +}
 +
 +static int meson_txc_hdmi_bridge_attach(struct drm_bridge *bridge,
++					struct drm_encoder *encoder,
 +					enum drm_bridge_attach_flags flags)
 +{
 +	struct meson_txc_hdmi *priv = bridge->driver_private;
@@ -597,8 +598,7 @@ index 000000000000..111111111111
 +		return -EINVAL;
 +	}
 +
-+	return drm_bridge_attach(bridge->encoder, priv->next_bridge, bridge,
-+				 flags);
++	return drm_bridge_attach(encoder, priv->next_bridge, bridge, flags);
 +}
 +
 +/* Can return a maximum of 11 possible output formats for a mode/connector */
@@ -778,10 +778,9 @@ index 000000000000..111111111111
 +}
 +
 +static void meson_txc_hdmi_bridge_atomic_enable(struct drm_bridge *bridge,
-+						struct drm_bridge_state *old_bridge_state)
++						struct drm_atomic_state *state)
 +{
 +	struct meson_txc_hdmi *priv = bridge_to_meson_txc_hdmi(bridge);
-+	struct drm_atomic_state *state = old_bridge_state->base.state;
 +	enum hdmi_quantization_range quant_range;
 +	struct drm_connector_state *conn_state;
 +	struct drm_bridge_state *bridge_state;
@@ -929,7 +928,7 @@ index 000000000000..111111111111
 +}
 +
 +static void meson_txc_hdmi_bridge_atomic_disable(struct drm_bridge *bridge,
-+						 struct drm_bridge_state *old_bridge_state)
++						 struct drm_atomic_state *state)
 +{
 +	struct meson_txc_hdmi *priv = bridge_to_meson_txc_hdmi(bridge);
 +
@@ -959,7 +958,8 @@ index 000000000000..111111111111
 +	return MODE_OK;
 +}
 +
-+static enum drm_connector_status meson_txc_hdmi_bridge_detect(struct drm_bridge *bridge)
++static enum drm_connector_status meson_txc_hdmi_bridge_detect(struct drm_bridge *bridge,
++							     struct drm_connector *connector)
 +{
 +	struct meson_txc_hdmi *priv = bridge_to_meson_txc_hdmi(bridge);
 +	enum drm_connector_status status;
@@ -1391,7 +1391,8 @@ index 000000000000..111111111111
 +}
 +
 +static int meson_txc_hdmi_hdmi_codec_get_dai_id(struct snd_soc_component *component,
-+						struct device_node *endpoint)
++						struct device_node *endpoint,
++						void *data)
 +{
 +	struct of_endpoint of_ep;
 +	int ret;
@@ -1573,7 +1574,7 @@ index 000000000000..111111111111
 +
 +static struct platform_driver meson_txc_hdmi_platform_driver = {
 +	.probe		= meson_txc_hdmi_probe,
-+	.remove_new	= meson_txc_hdmi_remove,
++	.remove		= meson_txc_hdmi_remove,
 +	.driver		= {
 +		.name		= "meson-transwitch-hdmi",
 +		.of_match_table	= meson_txc_hdmi_of_table,
