@@ -16,12 +16,12 @@
 #   KERNEL_MM=7.4             major.minor
 #   KERNEL_TAG=v7.4-rc4        直接指定完整 tag (优先于 ONECLOUD_VERSION)
 #   BUILD_DIR=build            armbian/build 检出目录(CI 中为 build)
-#   PATCH_PROFILE=headless     headless | keepall
+#   PATCH_PROFILE=headless     headless | hdmi | keepall
 ###############################################################################
 set -euo pipefail
 
 BUILD_DIR="${BUILD_DIR:-build}"
-PROFILE="${PATCH_PROFILE:-headless}"
+PROFILE="${PATCH_PROFILE:-hdmi}"
 SRC_FAMILY="${BUILD_DIR}/config/sources/families/include/meson_common.inc"
 SRC_PATCHDIR="${BUILD_DIR}/patch/kernel/archive/meson-6.12"
 DST_PATCHDIR="${BUILD_DIR}/patch/kernel/archive/meson-7.4"
@@ -36,7 +36,9 @@ else
 fi
 
 [[ -f "${SRC_FAMILY}" ]] || { echo "[ERR] 找不到 ${SRC_FAMILY} (BUILD_DIR=${BUILD_DIR})"; exit 1; }
-[[ -d "${SRC_PATCHDIR}" ]] || { echo "[ERR] 找不到 ${SRC_PATCHDIR}"; exit 1; }
+if [[ "${PROFILE}" != "hdmi" ]]; then
+  [[ -d "${SRC_PATCHDIR}" ]] || { echo "[ERR] 找不到 ${SRC_PATCHDIR}"; exit 1; }
+fi
 
 echo "== 1) 抬升 KERNEL_MAJOR_MINOR / KERNELBRANCH (${KERNEL_MM} / ${KERNEL_TAG_VAL}) =="
 # major.minor: 把 current 分支里的 6.12 抬到目标版本
