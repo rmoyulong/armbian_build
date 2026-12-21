@@ -17,7 +17,7 @@
 #   KERNEL_MM=7.3             major.minor
 #   KERNEL_TAG=v7.3.8        直接指定完整 tag (优先于 ONECLOUD_VERSION)
 #   BUILD_DIR=build            armbian/build 检出目录(CI 中为 build)
-#   PATCH_PROFILE=headless     headless | hdmi | keepall
+#   PATCH_PROFILE=hdmi         headless | hdmi | keepall (默认 hdmi)
 ###############################################################################
 set -euo pipefail
 

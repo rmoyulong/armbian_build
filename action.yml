@@ -183,6 +183,19 @@ runs:
         clean: false
         path: custom
 
+    - name: "给sh文件检查错误和加权限"
+      shell: bash
+      run: |
+        #加权限
+        echo "增加权限、转换win==>linux换行符"
+        sudo chmod +x build/*.sh
+        
+        # 列出含build目录下含 CRLF 的文件；没有匹配时也返回 0
+        grep -rlI $'\r' --include='*.sh' build/ || true
+
+        # 转换；find 没找到文件时本身返回 0，不会因空而失败
+        find build -type f -name '*.sh' -exec sed -i 's/\r$//' {} +  
+        
     - name: "除了6.12 都要从6.18分支拷贝patch"
       shell: bash
       if: inputs.ONECLOUD_VERSION == '6.18' || inputs.ONECLOUD_VERSION == '7.3' || inputs.ONECLOUD_VERSION == '7.4'
