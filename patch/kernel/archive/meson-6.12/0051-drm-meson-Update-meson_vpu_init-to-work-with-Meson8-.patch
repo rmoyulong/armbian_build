@@ -10,14 +10,12 @@ Meson8/Meson8b/Meson8m2.
 
 Signed-off-by: Martin Blumenstingl <martin.blumenstingl@googlemail.com>
 ---
- drivers/gpu/drm/meson/meson_drv.c | 55 ++++++----
- 1 file changed, 33 insertions(+), 22 deletions(-)
 
 diff --git a/drivers/gpu/drm/meson/meson_drv.c b/drivers/gpu/drm/meson/meson_drv.c
-index 111111111111..222222222222 100644
+index e1648d493..a1d8f1cc1 100644
 --- a/drivers/gpu/drm/meson/meson_drv.c
 +++ b/drivers/gpu/drm/meson/meson_drv.c
-@@ -135,28 +135,39 @@ static struct regmap_config meson_regmap_config = {
+@@ -136,28 +136,39 @@ static const struct regmap_config meson_regmap_config = {
  
  static void meson_vpu_init(struct meson_drm *priv)
  {
@@ -52,9 +50,9 @@ index 111111111111..222222222222 100644
 +		u32 value;
 +
 +		/*
-+		* Slave dc0 and dc5 connected to master port 1.
-+		* By default other slaves are connected to master port 0.
-+		*/
++		 * Slave dc0 and dc5 connected to master port 1.
++		 * By default other slaves are connected to master port 0.
++		 */
 +		value = VPU_RDARB_SLAVE_TO_MASTER_PORT(0, 1) |
 +			VPU_RDARB_SLAVE_TO_MASTER_PORT(5, 1);
 +		writel_relaxed(value,
@@ -81,4 +79,3 @@ index 111111111111..222222222222 100644
  static void meson_fbdev_setup(struct meson_drm *priv)
 -- 
 Armbian
-

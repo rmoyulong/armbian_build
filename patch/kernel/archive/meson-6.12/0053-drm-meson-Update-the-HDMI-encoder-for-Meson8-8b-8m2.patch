@@ -17,17 +17,15 @@ RGB to YUV converter is always enabled in meson_plane_atomic_update()
 
 Signed-off-by: Martin Blumenstingl <martin.blumenstingl@googlemail.com>
 ---
- drivers/gpu/drm/meson/meson_encoder_hdmi.c | 66 +++++++---
- 1 file changed, 49 insertions(+), 17 deletions(-)
 
 diff --git a/drivers/gpu/drm/meson/meson_encoder_hdmi.c b/drivers/gpu/drm/meson/meson_encoder_hdmi.c
-index 111111111111..222222222222 100644
+index 943653b89..3e1421d1f 100644
 --- a/drivers/gpu/drm/meson/meson_encoder_hdmi.c
 +++ b/drivers/gpu/drm/meson/meson_encoder_hdmi.c
-@@ -190,13 +190,13 @@ static void meson_encoder_hdmi_atomic_enable(struct drm_bridge *bridge,
+@@ -193,13 +193,13 @@ static void meson_encoder_hdmi_atomic_enable(struct drm_bridge *bridge,
+ 					     struct drm_atomic_state *state)
  {
  	struct meson_encoder_hdmi *encoder_hdmi = bridge_to_meson_encoder_hdmi(bridge);
- 	struct drm_atomic_state *state = bridge_state->base.state;
 -	unsigned int ycrcb_map = VPU_HDMI_OUTPUT_CBYCR;
  	struct meson_drm *priv = encoder_hdmi->priv;
  	struct drm_connector_state *conn_state;
@@ -39,7 +37,7 @@ index 111111111111..222222222222 100644
  	int vic;
  
  	connector = drm_atomic_get_new_connector_for_encoder(state, bridge->encoder);
-@@ -217,11 +217,21 @@ static void meson_encoder_hdmi_atomic_enable(struct drm_bridge *bridge,
+@@ -220,11 +220,21 @@ static void meson_encoder_hdmi_atomic_enable(struct drm_bridge *bridge,
  
  	dev_dbg(priv->dev, "\"%s\" vic %d\n", mode->name, vic);
  
@@ -63,7 +61,7 @@ index 111111111111..222222222222 100644
  
  	/* VENC + VENC-DVI Mode setup */
  	meson_venc_hdmi_mode_set(priv, vic, ycrcb_map, yuv420_mode, mode);
-@@ -229,17 +239,21 @@ static void meson_encoder_hdmi_atomic_enable(struct drm_bridge *bridge,
+@@ -232,17 +242,21 @@ static void meson_encoder_hdmi_atomic_enable(struct drm_bridge *bridge,
  	/* VCLK Set clock */
  	meson_encoder_hdmi_set_vclk(encoder_hdmi, mode);
  
@@ -96,7 +94,7 @@ index 111111111111..222222222222 100644
  
  	dev_dbg(priv->dev, "%s\n", priv->venc.hdmi_use_enci ? "VENCI" : "VENCP");
  
-@@ -262,7 +276,11 @@ static void meson_encoder_hdmi_atomic_disable(struct drm_bridge *bridge,
+@@ -265,7 +279,11 @@ static void meson_encoder_hdmi_atomic_disable(struct drm_bridge *bridge,
  	writel_relaxed(0, priv->io_base + _REG(ENCP_VIDEO_EN));
  }
  
@@ -109,7 +107,7 @@ index 111111111111..222222222222 100644
  	MEDIA_BUS_FMT_YUV8_1X24,
  	MEDIA_BUS_FMT_UYVY8_1X16,
  	MEDIA_BUS_FMT_UYYVYY8_0_5X24,
-@@ -276,13 +294,27 @@ meson_encoder_hdmi_get_inp_bus_fmts(struct drm_bridge *bridge,
+@@ -279,13 +297,27 @@ meson_encoder_hdmi_get_inp_bus_fmts(struct drm_bridge *bridge,
  					u32 output_fmt,
  					unsigned int *num_input_fmts)
  {
@@ -141,4 +139,3 @@ index 111111111111..222222222222 100644
  					     sizeof(*input_fmts),
 -- 
 Armbian
-

@@ -9,15 +9,13 @@ for these earlier hardware generations can be added to the driver.
 
 Signed-off-by: Martin Blumenstingl <martin.blumenstingl@googlemail.com>
 ---
- drivers/gpu/drm/meson/meson_drv.h | 11 ++++++----
- 1 file changed, 7 insertions(+), 4 deletions(-)
 
 diff --git a/drivers/gpu/drm/meson/meson_drv.h b/drivers/gpu/drm/meson/meson_drv.h
-index 111111111111..222222222222 100644
+index be4b0e4df..c999aec55 100644
 --- a/drivers/gpu/drm/meson/meson_drv.h
 +++ b/drivers/gpu/drm/meson/meson_drv.h
-@@ -20,10 +20,13 @@ struct phy;
- struct platform_device;
+@@ -18,10 +18,13 @@ struct meson_drm;
+ struct meson_afbcd_ops;
  
  enum vpu_compatible {
 -	VPU_COMPATIBLE_GXBB = 0,
@@ -36,4 +34,3 @@ index 111111111111..222222222222 100644
  enum {
 -- 
 Armbian
-
