@@ -56,7 +56,7 @@ grep -n 'KERNEL_MAJOR_MINOR\|KERNELBRANCH' "${SRC_FAMILY}" | grep -E "${KERNEL_M
 if [[ "${PROFILE}" == "hdmi" ]]; then
   echo "== 2) PATCH_PROFILE=hdmi: 使用已适配 6.18 的修复补丁集 =="
   if [[ -d "${FIXED_PATCHDIR}" ]]; then
-    # 优先: 仓库内置的静态 6.12 补丁集(39 个)
+    # 优先: 仓库内置的静态 6.18 补丁集(39 个)
     # CI 中 SCRIPT_DIR 与 BUILD_DIR 同为 build/, FIXED_PATCHDIR 与 DST_PATCHDIR 可能是同一路径,
     # 此时若执行 rm -rf 会先自删补丁集, 因此仅在两者不同路径时才复制。
     FIXED_REAL="$(cd "${FIXED_PATCHDIR}" && pwd -P)"
@@ -80,8 +80,11 @@ if [[ "${PROFILE}" == "hdmi" ]]; then
       -exec sh -c 'mv "$1" "${1%.disabled}"' _ {} \; 2>/dev/null || true
     HDMI_FAIL_KEYS=(
       "0008-" "0009-" "0012-" "0016-" "0018-" "0020-" "0023-" "0024-"
-      "0026-" "0027-" "0036-" "0060-" "0066-" "generic-Revert-pwm"
+      "0026-" "0027-" "0036-" "0060-" "0062-" "0066-" "generic-Revert-pwm"
     )
+    # 0060(meson8 hdmi_tx 节点)在 6.18 上失效, 因此 0062(meson8 AO-CEC)引用的
+    # <&hdmi_tx> 会悬空, 导致所有 meson8*.dtb 编译报 phandle_references 错误。
+    # 0062 只影响 Meson8(S802) 板, 玩客云是 Meson8b, 其 CEC 由 0064 提供。
     for p in "${DST_PATCHDIR}"/*.patch; do
       [[ -e "$p" ]] || continue
       base="$(basename "$p")"
