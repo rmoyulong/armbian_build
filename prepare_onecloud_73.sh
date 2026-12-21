@@ -7,9 +7,10 @@
 #   - 保留 v1 的版本号抬升 + 由 meson-6.12 生成 meson-7.3
 #   - 新增补丁黑名单: 7.3 上打不上 / 不属于 headless 目标的补丁改名 .disabled
 #     (Armbian 只应用 .patch 等已知后缀, .disabled 会被自动跳过)
-#   - 用 PATCH_PROFILE 选择预设: headless(默认, 无HDMI先跑通) | keepall(仅抬版本不禁用)
-#   - 0052 覆盖来源修正为 rmoyulong/Template 的 patch/ 子目录; 下载带 -f,
-#     并先落临时文件、校验后再覆盖, 失败时保留原 0052 不被 404 页面破坏
+#   - 用 PATCH_PROFILE 选择预设:
+#       headless(默认, 无HDMI先跑通)
+#       hdmi    (修复后的 6.18 HDMI 补丁集, 39 个补丁全部可干净打上)
+#       keepall (仅抬版本不禁用, 会复现 9 fatal)
 #
 # 可用环境变量覆盖:
 #   ONECLOUD_VERSION=7.3.8   只给小版本(自动加 v 前缀)
@@ -20,11 +21,13 @@
 ###############################################################################
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BUILD_DIR="${BUILD_DIR:-build}"
-PROFILE="${PATCH_PROFILE:-hdmi}"
+PROFILE="${PATCH_PROFILE:-headless}"
 SRC_FAMILY="${BUILD_DIR}/config/sources/families/include/meson_common.inc"
 SRC_PATCHDIR="${BUILD_DIR}/patch/kernel/archive/meson-6.12"
 DST_PATCHDIR="${BUILD_DIR}/patch/kernel/archive/meson-7.3"
+FIXED_PATCHDIR="${SCRIPT_DIR}/patch/kernel/archive/meson-7.3"
 
 # ---- 版本号 ---------------------------------------------------------------
 KERNEL_MM="${KERNEL_MM:-7.3}"
@@ -52,21 +55,44 @@ grep -n 'KERNEL_MAJOR_MINOR\|KERNELBRANCH' "${SRC_FAMILY}" | grep -E "${KERNEL_M
 # ---- 生成 7.3 补丁目录 ----------------------------------------------------
 if [[ "${PROFILE}" == "hdmi" ]]; then
   echo "== 2) PATCH_PROFILE=hdmi: 使用已适配 6.18 的修复补丁集 =="
-  [[ -d "${FIXED_PATCHDIR}" ]] || { echo "[ERR] 找不到 ${FIXED_PATCHDIR}"; exit 1; }
-  # CI 中 SCRIPT_DIR 与 BUILD_DIR 同为 build/, FIXED_PATCHDIR 与 DST_PATCHDIR 是同一路径。
-  # 此时若执行 rm -rf 会先自删补丁集, 因此仅在两者不同路径时才复制。
-  FIXED_REAL="$(cd "${FIXED_PATCHDIR}" && pwd -P)"
-  DST_PARENT="$(dirname "${DST_PATCHDIR}")"
-  mkdir -p "${DST_PARENT}"
-  DST_REAL="$(cd "${DST_PARENT}" && pwd -P)/$(basename "${DST_PATCHDIR}")"
-  if [[ "${FIXED_REAL}" != "${DST_REAL}" ]]; then
+  if [[ -d "${FIXED_PATCHDIR}" ]]; then
+    # 优先: 仓库内置的静态 6.12 补丁集(39 个)
+    # CI 中 SCRIPT_DIR 与 BUILD_DIR 同为 build/, FIXED_PATCHDIR 与 DST_PATCHDIR 可能是同一路径,
+    # 此时若执行 rm -rf 会先自删补丁集, 因此仅在两者不同路径时才复制。
+    FIXED_REAL="$(cd "${FIXED_PATCHDIR}" && pwd -P)"
+    DST_PARENT="$(dirname "${DST_PATCHDIR}")"
+    mkdir -p "${DST_PARENT}"
+    DST_REAL="$(cd "${DST_PARENT}" && pwd -P)/$(basename "${DST_PATCHDIR}")"
+    if [[ "${FIXED_REAL}" != "${DST_REAL}" ]]; then
+      rm -rf "${DST_PATCHDIR}"
+      mkdir -p "${DST_PATCHDIR}"
+      cp -a "${FIXED_PATCHDIR}/." "${DST_PATCHDIR}/"
+    fi
+  else
+    # 回退: 由 meson-6.12 生成(其中 0046/0047/0051/0052/0053/0057 已更新为 7.3 适配版),
+    # 仅排除 6.18 上无法应用且与玩客云 HDMI 无关的补丁, 得到同样的 39 个补丁。
+    echo "   [fallback] 未找到静态 meson-7.3, 由 ${SRC_PATCHDIR} 生成"
+    [[ -d "${SRC_PATCHDIR}" ]] || { echo "[ERR] 找不到 ${SRC_PATCHDIR}"; exit 1; }
     rm -rf "${DST_PATCHDIR}"
     mkdir -p "${DST_PATCHDIR}"
-    cp -a "${FIXED_PATCHDIR}/." "${DST_PATCHDIR}/"
+    cp -a "${SRC_PATCHDIR}/." "${DST_PATCHDIR}/"
+    find "${DST_PATCHDIR}" -maxdepth 1 -name '*.patch.disabled' \
+      -exec sh -c 'mv "$1" "${1%.disabled}"' _ {} \; 2>/dev/null || true
+    HDMI_FAIL_KEYS=(
+      "0008-" "0009-" "0012-" "0016-" "0018-" "0020-" "0023-" "0024-"
+      "0026-" "0027-" "0036-" "0060-" "0066-" "generic-Revert-pwm"
+    )
+    for p in "${DST_PATCHDIR}"/*.patch; do
+      [[ -e "$p" ]] || continue
+      base="$(basename "$p")"
+      for k in "${HDMI_FAIL_KEYS[@]}"; do
+        if [[ "$base" == *"$k"* ]]; then
+          mv "$p" "${p}.disabled"
+          break
+        fi
+      done
+    done
   fi
-  # 复位可能残留的 .disabled, 保证 hdmi profile 下全部补丁生效
-  find "${DST_PATCHDIR}" -maxdepth 1 -name '*.patch.disabled' \
-    -exec sh -c 'mv "$1" "${1%.disabled}"' _ {} \; 2>/dev/null || true
   echo "------------------------------------------------------------------"
   echo "VERSION : ${KERNEL_MM} / ${KERNEL_TAG_VAL}   PROFILE=${PROFILE}"
   echo "PATCHDIR: ${DST_PATCHDIR}"
@@ -87,7 +113,7 @@ find "${DST_PATCHDIR}" -name '*.patch.disabled' -exec sh -c 'mv "$1" "${1%.disab
 # 该外部补丁把 max_hdmi_phy_freq 写成 KHz 值(1650000 / 2976000),
 # 而 6.18 的 struct meson_drm_soc_limits.max_hdmi_phy_freq 是 Hz,
 # meson_vclk.c 直接用 Hz 频率与之比较, 覆盖后会导致所有 HDMI 模式返回 MODE_CLOCK_HIGH。
-# 6.18 的正确版本已内置在 patch/kernel/archive/meson-6.18/ (PATCH_PROFILE=hdmi)。
+# 6.18 的正确版本已内置在 patch/kernel/archive/meson-7.3/ (PATCH_PROFILE=hdmi)。
 
 #----- 从6.18分支的6.12库拷贝适配的patch 覆盖 ---------------------------------
 curl -fsSL -o build/patch/kernel/archive/meson-7.3/0046-drm-meson-add-Meson8-Meson8b-Meson8m2-specific-vpu_c.patch \
@@ -108,7 +134,8 @@ curl -fsSL -o build/patch/kernel/archive/meson-7.3/0053-drm-meson-Update-the-HDM
 curl -fsSL -o build/patch/kernel/archive/meson-7.3/0057-drm-meson-Meson8-Meson8b-Meson8m2-VCLK-HACK.patch \
           https://github.com/rmoyulong/armbian_build/raw/refs/heads/6.18/patch/kernel/archive/meson-6.12/0057-drm-meson-Meson8-Meson8b-Meson8m2-VCLK-HACK.patch
 		  
-rm build/patch/kernel/archive/meson-7.3/fix-CVE-2026-98432.patch	  
+rm build/patch/kernel/archive/meson-7.3/fix-CVE-2026-98432.patch	 
+
 # ---- 补丁黑名单 ------------------------------------------------------------
 # 子串匹配补丁文件名, 命中即改名 .disabled 跳过
 DISABLE_KEYS=()
@@ -125,7 +152,7 @@ if [[ "${PROFILE}" == "headless" ]]; then
     "0045-" "0046-" "0047-" "0048-" "0049-" "0050-" "0051-" "0052-"
     "0053-" "0054-" "0055-" "0056-" "0057-" "0058-" "0059-" "0060-"
     "0061-" "0062-" "0063-" "0064-" "0066-" "0067-"
-	#6.12 6.18属于冻结库 fix-CVE-2026-98432还不存在 在主库main已经存在(已经删除)
+	#6.12 6.18属于冻结库 fix-CVE-2026-98432还不存在
     #"fix-CVE-2026-98432"
     # --- PWM 回退 (主要为显示服务, fatal) ---
     "generic-Revert-pwm"
