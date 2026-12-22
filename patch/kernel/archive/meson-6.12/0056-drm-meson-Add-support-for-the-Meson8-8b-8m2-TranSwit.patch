@@ -1463,9 +1463,10 @@ index 000000000000..111111111111
 +	u32 regval;
 +	int ret;
 +
-+	priv = devm_kzalloc(dev, sizeof(*priv), GFP_KERNEL);
-+	if (!priv)
-+		return -ENOMEM;
++	priv = devm_drm_bridge_alloc(dev, struct meson_txc_hdmi, bridge,
++				     &meson_txc_hdmi_bridge_funcs);
++	if (IS_ERR(priv))
++		return PTR_ERR(priv);
 +
 +	priv->dev = dev;
 +
@@ -1536,7 +1537,6 @@ index 000000000000..111111111111
 +		goto err_hw_exit;
 +
 +	priv->bridge.driver_private = priv;
-+	priv->bridge.funcs = &meson_txc_hdmi_bridge_funcs;
 +	priv->bridge.ops = DRM_BRIDGE_OP_DETECT | DRM_BRIDGE_OP_EDID;
 +	priv->bridge.of_node = dev->of_node;
 +	priv->bridge.interlace_allowed = true;

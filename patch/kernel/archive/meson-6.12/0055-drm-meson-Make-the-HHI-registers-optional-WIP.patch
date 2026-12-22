@@ -11,8 +11,8 @@ functionality provided by them can be handled by separate drivers
 Signed-off-by: Martin Blumenstingl <martin.blumenstingl@googlemail.com>
 ---
  drivers/gpu/drm/meson/meson_drv.c  | 35 +++++-----
- drivers/gpu/drm/meson/meson_venc.c | 11 ++-
- 2 files changed, 27 insertions(+), 19 deletions(-)
+ drivers/gpu/drm/meson/meson_venc.c | 25 +++++++++++++++-
+ 2 files changed, 41 insertions(+), 19 deletions(-)
 
 diff --git a/drivers/gpu/drm/meson/meson_drv.c b/drivers/gpu/drm/meson/meson_drv.c
 index 111111111111..222222222222 100644
@@ -84,6 +84,25 @@ index 111111111111..222222222222 100644
 +
  	writel_relaxed(0, priv->io_base + _REG(VENC_INTCTRL));
  }
+ 
+@@ -1956,10 +1956,14 @@ void meson_venc_init(struct meson_drm *priv)
+ {
+ 	/* Disable CVBS VDAC */
+ 	if (meson_vpu_is_compatible(priv, VPU_COMPATIBLE_G12A)) {
+-		regmap_write(priv->hhi, HHI_VDAC_CNTL0_G12A, 0);
+-		regmap_write(priv->hhi, HHI_VDAC_CNTL1_G12A, 8);
++		if (priv->hhi) {
++			regmap_write(priv->hhi, HHI_VDAC_CNTL0_G12A, 0);
++			regmap_write(priv->hhi, HHI_VDAC_CNTL1_G12A, 8);
++		}
+ 	} else {
+-		regmap_write(priv->hhi, HHI_VDAC_CNTL0, 0);
+-		regmap_write(priv->hhi, HHI_VDAC_CNTL1, 8);
++		if (priv->hhi) {
++			regmap_write(priv->hhi, HHI_VDAC_CNTL0, 0);
++			regmap_write(priv->hhi, HHI_VDAC_CNTL1, 8);
++		}
+ 	}
  
 @@ -1968,7 +1972,8 @@ void meson_venc_init(struct meson_drm *priv)
  	writel_relaxed(0xff, priv->io_base + _REG(VENC_VDAC_SETTING));
