@@ -300,7 +300,7 @@ runs:
         ls
 
     - name: "开启HDMI，从固件加载EDID的功能"
-      if: inputs.ONECLOUD_VERSION == '6.12' || inputs.ONECLOUD_VERSION == '6.18' || inputs.ONECLOUD_VERSION == '7.3'
+      if: inputs.ONECLOUD_VERSION == '6.12' || inputs.ONECLOUD_VERSION == '6.18' || inputs.ONECLOUD_VERSION == '7.3' || inputs.ONECLOUD_VERSION == '7.4'
       shell: bash
       run: |
         CFG=build/config/kernel/linux-meson-current.config
@@ -840,7 +840,7 @@ runs:
         lsblk -o NAME,SIZE,TYPE "$loop_boot" "$loop_root" || true
 
         # === 挂载 boot 分区并注入 HDMI EDID 配置 ========================================
-        if [[ inputs.ONECLOUD_VERSION == '6.12' || inputs.ONECLOUD_VERSION == '6.18' || inputs.ONECLOUD_VERSION == '7.3' ]]; then
+        if [[ inputs.ONECLOUD_VERSION == '6.12' || inputs.ONECLOUD_VERSION == '6.18' || inputs.ONECLOUD_VERSION == '7.3' || inputs.ONECLOUD_VERSION == '7.4' ]]; then
             echo "挂载 boot 分区并注入 armbianEnv.txt..."
             BOOT_MNT=$(mktemp -d)
             sudo mount "$loop_boot" "$BOOT_MNT"
@@ -912,7 +912,7 @@ runs:
         burnimg="${diskimg%.img}.burn.img"
         ./AmlImg pack "$burnimg" burn/
 
-        if [[ inputs.ONECLOUD_VERSION == '6.12' || inputs.ONECLOUD_VERSION == '6.18' || inputs.ONECLOUD_VERSION == '7.3' ]]; then
+        if [[ inputs.ONECLOUD_VERSION == '6.12' || inputs.ONECLOUD_VERSION == '6.18' || inputs.ONECLOUD_VERSION == '7.3' || inputs.ONECLOUD_VERSION == '7.4' ]]; then
             # 用修改后的 diskimg 重新压缩覆盖原 .img.xz（让原 img 也带上新的 armbianEnv.txt）
             # 先把原 xz 和 img 的属主改回当前用户，避免 xz -f 覆盖时权限错误
             sudo chown "$(id -u):$(id -g)" "${diskxz[0]}" "$diskimg" 2>/dev/null || true
