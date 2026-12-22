@@ -169,7 +169,7 @@ echo "------------------------------------------------------------------"
 echo "VERSION : ${KERNEL_MM} / ${KERNEL_TAG_VAL}   PROFILE=${PROFILE}"
 echo "PATCHDIR: ${DST_PATCHDIR}"
 echo "禁用补丁: ${disabled}   生效补丁: ${active}"
-echo "保留的关键补丁(应为下列功能): USB2-OTG(0007-0012) / TrustZone(0029-0034) / onecloud-0001 DTS"
+echo "保留的关键补丁(应为下列功能): USB2-OTG(0007-0011) / TrustZone(0029-0034) / onecloud-0001 DTS"
 echo "------------------------------------------------------------------"
 
 #sed -i 's/^avahi-autoipd$/# avahi-autoipd/' build/config/cli/sid/main/packages.additional
