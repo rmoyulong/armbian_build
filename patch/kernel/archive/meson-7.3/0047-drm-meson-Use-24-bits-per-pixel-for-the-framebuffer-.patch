@@ -14,45 +14,35 @@ working framebuffer console.
 
 Signed-off-by: Martin Blumenstingl <martin.blumenstingl@googlemail.com>
 ---
- drivers/gpu/drm/meson/meson_drv.c | 26 +++++++++-
- 1 file changed, 25 insertions(+), 1 deletion(-)
 
 diff --git a/drivers/gpu/drm/meson/meson_drv.c b/drivers/gpu/drm/meson/meson_drv.c
-index 111111111111..222222222222 100644
+index ed76cb8ce..e1648d493 100644
 --- a/drivers/gpu/drm/meson/meson_drv.c
 +++ b/drivers/gpu/drm/meson/meson_drv.c
-@@ -159,6 +159,30 @@ static void meson_vpu_init(struct meson_drm *priv)
+@@ -160,6 +160,22 @@ static void meson_vpu_init(struct meson_drm *priv)
  	writel_relaxed(value, priv->io_base + _REG(VPU_WRARB_MODE_L2C1));
  }
  
 +static void meson_fbdev_setup(struct meson_drm *priv)
 +{
-+	unsigned int preferred_bpp;
-+
 +	/*
 +	 * All SoC generations before GXBB don't have a way to configure the
-+	 * alpha value for DRM_FORMAT_XRGB8888 and DRM_FORMAT_XBGR8888. These
-+	 * formats have an X component instead of an alpha component. On
-+	 * Meson8/8b/8m2 there is no way to configure the alpha value to use
-+	 * instead of the X component. This results in the fact that the
-+	 * formats with X component are only supported on GXBB and newer. Use
-+	 * 24 bits per pixel and therefore DRM_FORMAT_RGB888 to get a
-+	 * working framebuffer console.
++	 * alpha value for DRM_FORMAT_XRGB8888 and DRM_FORMAT_XBGR8888.
++	 * On Meson8/8b/8m2 use 24bpp (DRM_FORMAT_RGB888) instead so the
++	 * framebuffer console works.
 +	 */
 +	if (meson_vpu_is_compatible(priv, VPU_COMPATIBLE_M8) ||
 +	    meson_vpu_is_compatible(priv, VPU_COMPATIBLE_M8B) ||
 +	    meson_vpu_is_compatible(priv, VPU_COMPATIBLE_M8M2))
-+		preferred_bpp = 24;
++		drm_client_setup_with_fourcc(priv->drm, DRM_FORMAT_RGB888);
 +	else
-+		preferred_bpp = 32;
-+
-+	drm_fbdev_dma_setup(priv->drm, preferred_bpp);
++		drm_client_setup(priv->drm, NULL);
 +}
 +
  struct meson_drm_soc_attr {
  	struct meson_drm_soc_limits limits;
  	const struct soc_device_attribute *attrs;
-@@ -353,7 +377,7 @@ static int meson_drv_bind_master(struct device *dev, bool has_components)
+@@ -357,7 +373,7 @@ static int meson_drv_bind_master(struct device *dev, bool has_components)
  	if (ret)
  		goto uninstall_irq;
  
@@ -61,6 +51,17 @@ index 111111111111..222222222222 100644
  
  	return 0;
  
+diff --git a/drivers/gpu/drm/meson/meson_drv.c b/drivers/gpu/drm/meson/meson_drv.c
+index 12e10ef18..b10811774 100644
+--- a/drivers/gpu/drm/meson/meson_drv.c
++++ b/drivers/gpu/drm/meson/meson_drv.c
+@@ -17,6 +17,7 @@
+ #include <linux/soc/amlogic/meson-canvas.h>
+ 
+ #include <drm/clients/drm_client_setup.h>
++#include <drm/drm_fourcc.h>
+ #include <drm/drm_atomic_helper.h>
+ #include <drm/drm_drv.h>
+ #include <drm/drm_fbdev_dma.h>
 -- 
 Armbian
-
