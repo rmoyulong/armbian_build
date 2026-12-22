@@ -450,7 +450,7 @@ runs:
             from a filename stem (no extension). Returns None if no match.
 
             Variant token can carry .application (e.g. "minimal.hyperv").
-            Kernel field can carry a -suffix: "6.18.26-sdk", "6.6.0-rc1-sdk".
+            Kernel field can carry a -suffix: "6.18.70-sdk", "6.6.0-rc1-sdk".
             Strip only the LAST dash-segment so multi-dash kernels preserve
             any intermediate tag (e.g. rc1) in kernel_version. Treat the
             stripped suffix as file_application iff every char is a letter
