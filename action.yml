@@ -296,8 +296,8 @@ runs:
         ls
 
     - name: "开启HDMI，从固件加载EDID的功能"  
-    - shell: bash
-      env: 
+      shell: bash
+      run: |
         # 开启从固件加载EDID的功能
         echo "CONFIG_DRM_LOAD_EDID_FIRMWARE=y" >> build/config/kernel/linux-meson-current.config
         
