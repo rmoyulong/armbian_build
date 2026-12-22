@@ -13,11 +13,9 @@ and S805Y).
 
 Signed-off-by: Martin Blumenstingl <martin.blumenstingl@googlemail.com>
 ---
- drivers/gpu/drm/meson/meson_drv.c | 18 +++++++++-
- 1 file changed, 17 insertions(+), 1 deletion(-)
 
 diff --git a/drivers/gpu/drm/meson/meson_drv.c b/drivers/gpu/drm/meson/meson_drv.c
-index 111111111111..222222222222 100644
+index a1d8f1cc1..bed2051c9 100644
 --- a/drivers/gpu/drm/meson/meson_drv.c
 +++ b/drivers/gpu/drm/meson/meson_drv.c
 @@ -200,13 +200,29 @@ struct meson_drm_soc_attr {
@@ -26,9 +24,10 @@ index 111111111111..222222222222 100644
  static const struct meson_drm_soc_attr meson_drm_soc_attrs[] = {
 -	/* S805X/S805Y HDMI PLL won't lock for HDMI PHY freq > 1,65GHz */
 +	/* The maximum frequency of HDMI PHY on Meson8 and Meson8m2 is ~3GHz */
-+	{
-+		.limits = {
-+			.max_hdmi_phy_freq = 2976000,
+ 	{
+ 		.limits = {
+-			.max_hdmi_phy_freq = 1650000000,
++			.max_hdmi_phy_freq = 2976000000ULL,
 +		},
 +		.attrs = (const struct soc_device_attribute []) {
 +			{ .soc_id = "Meson8 (S802)", },
@@ -41,9 +40,9 @@ index 111111111111..222222222222 100644
 +	 * Meson8b (S805) only supports "1200p@60 max resolution" according to
 +	 * the public datasheet.
 +	 */
- 	{
- 		.limits = {
- 			.max_hdmi_phy_freq = 1650000,
++	{
++		.limits = {
++			.max_hdmi_phy_freq = 1650000000ULL,
  		},
  		.attrs = (const struct soc_device_attribute []) {
  			{ .soc_id = "GXL (S805*)", },
@@ -53,4 +52,3 @@ index 111111111111..222222222222 100644
  	},
 -- 
 Armbian
-
