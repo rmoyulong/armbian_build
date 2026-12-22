@@ -294,6 +294,12 @@ runs:
         grep -n 'KERNEL_MAJOR_MINOR\|KERNELBRANCH' build/config/sources/families/include/meson_common.inc || true  
         ls build/patch/kernel/archive/meson-6.12/0052-*
         ls
+
+    - name: "开启HDMI，从固件加载EDID的功能"  
+    - shell: bash
+      env: 
+        # 开启从固件加载EDID的功能
+        echo "CONFIG_DRM_LOAD_EDID_FIRMWARE=y" >> build/config/kernel/linux-meson-current.config
         
     - shell: bash
       env:
