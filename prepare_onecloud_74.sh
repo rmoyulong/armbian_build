@@ -17,13 +17,13 @@
 #   KERNEL_MM=7.4             major.minor
 #   KERNEL_TAG=v7.4-rc4        直接指定完整 tag (优先于 ONECLOUD_VERSION)
 #   BUILD_DIR=build            armbian/build 检出目录(CI 中为 build)
-#   PATCH_PROFILE=hdmi         headless | hdmi | keepall (默认 hdmi)
+#   PATCH_PROFILE=headless         headless | hdmi | keepall (默认 hdmi)
 ###############################################################################
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BUILD_DIR="${BUILD_DIR:-build}"
-PROFILE="${PATCH_PROFILE:-hdmi}"
+PROFILE="${PATCH_PROFILE:-headless}"
 SRC_FAMILY="${BUILD_DIR}/config/sources/families/include/meson_common.inc"
 SRC_PATCHDIR="${BUILD_DIR}/patch/kernel/archive/meson-6.12"
 DST_PATCHDIR="${BUILD_DIR}/patch/kernel/archive/meson-7.4"
@@ -126,6 +126,7 @@ if [[ "${PROFILE}" == "headless" ]]; then
   DISABLE_KEYS=(
     # --- CVBS / 复合视频 phy + drm (0013-0016), 0016 fatal ---
     "0013-" "0014-" "0015-" "0016-"
+	"0008-" "0012-" "0036-"
     # --- 以太网 RMII / rtc 时钟: 9-fatal 中的 clk 组 ---
     # --- 以太网 RMII / rtc 时钟: Meson6/Meson8(非8b) 网卡 glue, 玩客云走 dwmac-meson8b.c 不需要 ---
     # 0018/0026 是失效 .txt 文档; 0020/0023/0027 是代码; 0024 改 meson6_dwmac_init(), 6.18 上 4 hunk 全 FAILED
@@ -134,7 +135,7 @@ if [[ "${PROFILE}" == "headless" ]]; then
     "0045-" "0046-" "0047-" "0048-" "0049-" "0050-" "0051-" "0052-"
     "0053-" "0054-" "0055-" "0056-" "0057-" "0058-" "0059-" "0060-"
     "0061-" "0062-" "0063-" "0064-" "0066-" "0067-"
-	#6.12 6.18属于冻结库 fix-CVE-2026-98432还不存在
+	#6.12 6.18属于冻结库 fix-CVE-2026-98432还不存在 7.4 action.yml中已经删除
     #"fix-CVE-2026-98432"
     # --- PWM 回退 (主要为显示服务, fatal) ---
     "generic-Revert-pwm"
