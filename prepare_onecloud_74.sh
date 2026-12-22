@@ -9,7 +9,7 @@
 #     (Armbian 只应用 .patch 等已知后缀, .disabled 会被自动跳过)
 #   - 用 PATCH_PROFILE 选择预设:
 #       headless(默认, 无HDMI先跑通)
-#       hdmi    (修复后的 6.18 HDMI 补丁集, 39 个补丁全部可干净打上)
+#       hdmi    (7.4 专用 HDMI 补丁集, 39 个补丁已按 7.4 DRM API 适配)
 #       keepall (仅抬版本不禁用, 会复现 9 fatal)
 #
 # 可用环境变量覆盖:
@@ -17,7 +17,7 @@
 #   KERNEL_MM=7.4             major.minor
 #   KERNEL_TAG=v7.4-rc4        直接指定完整 tag (优先于 ONECLOUD_VERSION)
 #   BUILD_DIR=build            armbian/build 检出目录(CI 中为 build)
-#   PATCH_PROFILE=headless         headless | hdmi | keepall (默认 hdmi)
+#   PATCH_PROFILE=headless         headless | hdmi | keepall (默认 headless)
 ###############################################################################
 set -euo pipefail
 
@@ -54,9 +54,9 @@ grep -n 'KERNEL_MAJOR_MINOR\|KERNELBRANCH' "${SRC_FAMILY}" | grep -E "${KERNEL_M
 
 # ---- 生成 7.4 补丁目录 ----------------------------------------------------
 if [[ "${PROFILE}" == "hdmi" ]]; then
-  echo "== 2) PATCH_PROFILE=hdmi: 使用已适配 6.18 的修复补丁集 =="
+  echo "== 2) PATCH_PROFILE=hdmi: 使用 7.4 专用 HDMI 补丁集 =="
   if [[ -d "${FIXED_PATCHDIR}" ]]; then
-    # 优先: 仓库内置的静态 6.18 补丁集(39 个)
+    # 优先: 仓库内置的静态 7.4 HDMI 补丁集(39 个)
     # CI 中 SCRIPT_DIR 与 BUILD_DIR 同为 build/, FIXED_PATCHDIR 与 DST_PATCHDIR 可能是同一路径,
     # 此时若执行 rm -rf 会先自删补丁集, 因此仅在两者不同路径时才复制。
     FIXED_REAL="$(cd "${FIXED_PATCHDIR}" && pwd -P)"
@@ -100,7 +100,7 @@ if [[ "${PROFILE}" == "hdmi" ]]; then
   echo "VERSION : ${KERNEL_MM} / ${KERNEL_TAG_VAL}   PROFILE=${PROFILE}"
   echo "PATCHDIR: ${DST_PATCHDIR}"
   echo "生效补丁: $(find "${DST_PATCHDIR}" -maxdepth 1 -name '*.patch' | wc -l | tr -d ' ')"
-  echo "已修复的 HDMI 核心补丁: 0046 / 0047 / 0051 / 0052 / 0053 / 0057"
+  echo "已适配 7.4 的核心补丁: 0033 / 0047 / 0051 / 0053 / 0055 / 0056 / 0057"
   echo "------------------------------------------------------------------"
   exit 0
 fi
