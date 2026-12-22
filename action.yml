@@ -6,7 +6,7 @@ inputs:
   ONECLOUD_VERSION: 
     description: "玩客云 armbian Linux 版本"
     required: true
-    default: "6.18"
+    default: "7.4"
 
   ONECLOUD_HDMI:
     description: "Select open HDMI"
@@ -201,45 +201,10 @@ runs:
         # 转换；find 没找到文件时本身返回 0，不会因空而失败
         find build -type f -name '*.sh' -exec sed -i 's/\r$//' {} +  
         
-    - name: "除了6.12 都要从6.18分支拷贝patch"
-      shell: bash
-      if: inputs.ONECLOUD_VERSION == '6.18' || inputs.ONECLOUD_VERSION == '7.3' || inputs.ONECLOUD_VERSION == '7.4'
-      run: |
-        #----- 从6.18分支的meson-6.12拷贝适配的patch 覆盖当前库 ---------------------------------
-        v_patch="https://github.com/rmoyulong/armbian_build/raw/refs/heads/6.18/patch/kernel/archive/meson-6.12/0046-drm-meson-add-Meson8-Meson8b-Meson8m2-specific-vpu_c.patch"
-        curl -fsSL -o build/patch/kernel/archive/meson-6.12/0046-drm-meson-add-Meson8-Meson8b-Meson8m2-specific-vpu_c.patch $v_patch
-        v_patch="https://github.com/rmoyulong/armbian_build/raw/refs/heads/6.18/patch/kernel/archive/meson-6.12/0047-drm-meson-Use-24-bits-per-pixel-for-the-framebuffer-.patch"
-        curl -fsSL -o build/patch/kernel/archive/meson-6.12/0047-drm-meson-Use-24-bits-per-pixel-for-the-framebuffer-.patch $v_patch
-        v_patch="https://github.com/rmoyulong/armbian_build/raw/refs/heads/6.18/patch/kernel/archive/meson-6.12/0051-drm-meson-Update-meson_vpu_init-to-work-with-Meson8-.patch"
-        curl -fsSL -o build/patch/kernel/archive/meson-6.12/0051-drm-meson-Update-meson_vpu_init-to-work-with-Meson8-.patch $v_patch
-        v_patch="https://github.com/rmoyulong/armbian_build/raw/refs/heads/6.18/patch/kernel/archive/meson-6.12/0052-drm-meson-Describe-the-HDMI-PHY-frequency-limits-of-.patch"  
-        curl -fsSL -o build/patch/kernel/archive/meson-6.12/0052-drm-meson-Describe-the-HDMI-PHY-frequency-limits-of-.patch $v_patch          
-        v_patch="https://github.com/rmoyulong/armbian_build/raw/refs/heads/6.18/patch/kernel/archive/meson-6.12/0053-drm-meson-Update-the-HDMI-encoder-for-Meson8-8b-8m2.patch"  
-        curl -fsSL -o build/patch/kernel/archive/meson-6.12/0053-drm-meson-Update-the-HDMI-encoder-for-Meson8-8b-8m2.patch $v_patch
-        v_patch="https://github.com/rmoyulong/armbian_build/raw/refs/heads/6.18/patch/kernel/archive/meson-6.12/0056-drm-meson-Add-support-for-the-Meson8-8b-8m2-TranSwit.patch" 
-        curl -fsSL -o build/patch/kernel/archive/meson-6.12/0056-drm-meson-Add-support-for-the-Meson8-8b-8m2-TranSwit.patch $v_patch
-        v_patch="https://github.com/rmoyulong/armbian_build/raw/refs/heads/6.18/patch/kernel/archive/meson-6.12/0057-drm-meson-Meson8-Meson8b-Meson8m2-VCLK-HACK.patch" 
-        curl -fsSL -o build/patch/kernel/archive/meson-6.12/0057-drm-meson-Meson8-Meson8b-Meson8m2-VCLK-HACK.patch $v_patch
-        
-    - name: "给玩客云armbian打补丁-version[6.18]"
-      if: ${{ startsWith(inputs.ONECLOUD_VERSION, '6.18') }}
-      shell: bash
-      run: | 
-        echo "删除报错的fix-CVE-2026-98432补丁..."
-        rm build/patch/kernel/archive/meson-6.12/fix-CVE-2026-98432.patch
-        
-        # 将版本提升到和ONECLOUD_VERSION一致
-        sed -i 's/6\.18\.66\b/${{ inputs.ONECLOUD_VERSION_6_18 }}/g' build/prepare_onecloud_618.sh
-        # 抬升到 6.18: 辅助脚本随 rmoyulong/armbian 仓库 checkout 落到 build/ 根目录
-        echo "抬升到 6.18..."
-        bash build/prepare_onecloud_618.sh
-        echo "----- meson_common.inc 版本行 -----"
-        grep -n 'KERNEL_MAJOR_MINOR\|KERNELBRANCH' build/config/sources/families/include/meson_common.inc || true
-        echo "----- meson-6.18 补丁数 -----"
-        ls -1 build/patch/kernel/archive/meson-6.18/ | wc -l
-
     - name: "给玩客云armbian打补丁-version[7.3]"
       if: ${{ startsWith(inputs.ONECLOUD_VERSION, '7.3') }}
+      env:
+        PATCH_PROFILE: ${{ inputs.ONECLOUD_HDMI == 'true' && 'hdmi' || 'headless' }}
       shell: bash
       run: | 
         echo "删除报错的fix-CVE-2026-98432补丁..."
@@ -278,31 +243,7 @@ runs:
         echo "----- meson-7.4 补丁数 -----"
         ls -1 build/patch/kernel/archive/meson-7.4/ | wc -l 
  
-    - name: "给玩客云armbian打补丁-version[6.12]"
-      if: ${{ startsWith(inputs.ONECLOUD_VERSION, '6.12') }}
-      shell: bash
-      run: |        
-        # 将版本提升到和ONECLOUD_VERSION一致
-        sed -i \
-          -e 's/KERNELBRANCH="tag:v6\.12\.28"/KERNELBRANCH="tag:v${{ inputs.ONECLOUD_VERSION_6_12 }}"/' \
-          build/config/sources/families/include/meson_common.inc
-        
-        #onecloud sid版本不支持avahi-autoipd 将其注释掉
-        #sed -i 's/^avahi-autoipd$/# avahi-autoipd/' build/config/cli/sid/main/packages.additional
-        
-        echo "替换0052补丁,删除报错的fix-CVE-2026-98432补丁..."
-        rm build/patch/kernel/archive/meson-6.12/fix-CVE-2026-98432.patch
-        
-        rm build/patch/kernel/archive/meson-6.12/0052-drm-meson-Describe-the-HDMI-PHY-frequency-limits-of-.patch
-        curl -fsSL -o build/patch/kernel/archive/meson-6.12/0052-drm-meson-Describe-the-HDMI-PHY-frequency-limits-of-.patch \
-          https://github.com/rmoyulong/Template/raw/refs/heads/master/patch/0052-drm-meson-Describe-the-HDMI-PHY-frequency-limits-of-.patch
-          
-        grep -n 'KERNEL_MAJOR_MINOR\|KERNELBRANCH' build/config/sources/families/include/meson_common.inc || true  
-        ls build/patch/kernel/archive/meson-6.12/0052-*
-        ls
-
     - name: "开启HDMI，从固件加载EDID的功能"
-      #if: inputs.ONECLOUD_VERSION == '6.12' || inputs.ONECLOUD_VERSION == '6.18' || inputs.ONECLOUD_VERSION == '7.3' || inputs.ONECLOUD_VERSION == '7.4'
       if: inputs.ONECLOUD_HDMI == 'true' 
       shell: bash
       run: |
@@ -843,7 +784,7 @@ runs:
         lsblk -o NAME,SIZE,TYPE "$loop_boot" "$loop_root" || true
 
         # === 挂载 boot 分区并注入 HDMI EDID 配置 ========================================
-        if [[ inputs.ONECLOUD_HDMI == 'true' ]]; then
+        if [[ "${{ inputs.ONECLOUD_HDMI }}" == 'true' ]]; then
             echo "挂载 boot 分区并注入 armbianEnv.txt..."
             BOOT_MNT=$(mktemp -d)
             sudo mount "$loop_boot" "$BOOT_MNT"
@@ -915,7 +856,7 @@ runs:
         burnimg="${diskimg%.img}.burn.img"
         ./AmlImg pack "$burnimg" burn/
 
-        if [[ inputs.ONECLOUD_HDMI == 'true' ]]; then
+        if [[ "${{ inputs.ONECLOUD_HDMI }}" == 'true' ]]; then
             # 用修改后的 diskimg 重新压缩覆盖原 .img.xz（让原 img 也带上新的 armbianEnv.txt）
             # 先把原 xz 和 img 的属主改回当前用户，避免 xz -f 覆盖时权限错误
             sudo chown "$(id -u):$(id -g)" "${diskxz[0]}" "$diskimg" 2>/dev/null || true

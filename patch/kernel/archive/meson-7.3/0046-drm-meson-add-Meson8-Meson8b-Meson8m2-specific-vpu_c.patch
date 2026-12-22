@@ -1,0 +1,36 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Martin Blumenstingl <martin.blumenstingl@googlemail.com>
+Date: Sat, 25 Apr 2020 21:50:45 +0200
+Subject: drm/meson: add Meson8/Meson8b/Meson8m2 specific vpu_compatible
+ entries
+
+Add values for Meson8/Meson8b/Meson8m2 to enum vpu_compatible so quirks
+for these earlier hardware generations can be added to the driver.
+
+Signed-off-by: Martin Blumenstingl <martin.blumenstingl@googlemail.com>
+---
+
+diff --git a/drivers/gpu/drm/meson/meson_drv.h b/drivers/gpu/drm/meson/meson_drv.h
+index be4b0e4df..c999aec55 100644
+--- a/drivers/gpu/drm/meson/meson_drv.h
++++ b/drivers/gpu/drm/meson/meson_drv.h
+@@ -18,10 +18,13 @@ struct meson_drm;
+ struct meson_afbcd_ops;
+ 
+ enum vpu_compatible {
+-	VPU_COMPATIBLE_GXBB = 0,
+-	VPU_COMPATIBLE_GXL  = 1,
+-	VPU_COMPATIBLE_GXM  = 2,
+-	VPU_COMPATIBLE_G12A = 3,
++	VPU_COMPATIBLE_M8 = 0,
++	VPU_COMPATIBLE_M8B = 1,
++	VPU_COMPATIBLE_M8M2 = 2,
++	VPU_COMPATIBLE_GXBB = 3,
++	VPU_COMPATIBLE_GXL  = 4,
++	VPU_COMPATIBLE_GXM  = 5,
++	VPU_COMPATIBLE_G12A = 6,
+ };
+ 
+ enum {
+-- 
+Armbian
