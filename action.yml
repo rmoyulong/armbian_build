@@ -754,10 +754,11 @@ runs:
         ./AmlImg pack $burnimg burn/
 
         # 用修改后的 diskimg 重新压缩覆盖原 .img.xz（让原 img 也带上新的 armbianEnv.txt）
+        #xz 命令的默认行为是：在成功压缩后，会自动删除原始的输入文件
         xz -f --threads=0 "$diskimg"
 
-        # 删除解压的 img
-        rm $diskimg
+        # 删除解压的 img（如果还存在的话）
+        [ -f "$diskimg" ] && rm -f "$diskimg"
 
     - name: "镜像哈希信息和压缩"
       shell: bash
