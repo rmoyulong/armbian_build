@@ -11,7 +11,7 @@ inputs:
   ONECLOUD_HDMI:
     description: "Select open HDMI"
     required: false
-    default: false
+    default: true
     
   armbian_token:
     description: "GitHub installation access token"
