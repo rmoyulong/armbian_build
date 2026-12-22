@@ -8,6 +8,11 @@ inputs:
     required: true
     default: "6.18"
 
+  ONECLOUD_HDMI:
+    description: "Select open HDMI"
+    required: false
+    default: false
+    
   ONECLOUD_VERSION_6_18: 
     description: "玩客云 armbian Linux 6.18小版本"
     required: true
@@ -295,7 +300,8 @@ runs:
         ls build/patch/kernel/archive/meson-6.12/0052-*
         ls
 
-    - name: "开启HDMI，从固件加载EDID的功能"  
+    - name: "开启HDMI，从固件加载EDID的功能"
+      if: inputs.ONECLOUD_HDMI == true
       shell: bash
       run: |
         CFG=build/config/kernel/linux-meson-current.config
@@ -835,35 +841,37 @@ runs:
         lsblk -o NAME,SIZE,TYPE "$loop_boot" "$loop_root" || true
 
         # === 挂载 boot 分区并注入 HDMI EDID 配置 ========================================
-        echo "挂载 boot 分区并注入 armbianEnv.txt..."
-        BOOT_MNT=$(mktemp -d)
-        sudo mount "$loop_boot" "$BOOT_MNT"
+        if [[ inputs.ONECLOUD_HDMI == true ]]; then
+            echo "挂载 boot 分区并注入 armbianEnv.txt..."
+            BOOT_MNT=$(mktemp -d)
+            sudo mount "$loop_boot" "$BOOT_MNT"
 
-        ENV_FILE="$BOOT_MNT/armbianEnv.txt"
-        EDID_ARG="drm.edid_firmware=edid/1920x1080.bin"
+            ENV_FILE="$BOOT_MNT/armbianEnv.txt"
+            EDID_ARG="drm.edid_firmware=edid/1920x1080.bin"
 
-        if sudo test -f "$ENV_FILE"; then
-          if sudo grep -q '^extraargs=' "$ENV_FILE"; then
-            # 已有 extraargs 行：仅当尚未包含 edid 参数时追加，保留原有内核参数
-            if sudo grep -q 'drm.edid_firmware' "$ENV_FILE"; then
-              echo "armbianEnv.txt 已包含 drm.edid_firmware，跳过修改"
+            if sudo test -f "$ENV_FILE"; then
+              if sudo grep -q '^extraargs=' "$ENV_FILE"; then
+                # 已有 extraargs 行：仅当尚未包含 edid 参数时追加，保留原有内核参数
+                if sudo grep -q 'drm.edid_firmware' "$ENV_FILE"; then
+                  echo "armbianEnv.txt 已包含 drm.edid_firmware，跳过修改"
+                else
+                  sudo sed -i "s|^extraargs=\(.*\)|extraargs=\"\1 ${EDID_ARG}\"|" "$ENV_FILE"
+                fi
+              else
+                echo "extraargs=\"${EDID_ARG}\"" | sudo tee -a "$ENV_FILE" > /dev/null
+              fi
             else
-              sudo sed -i "s|^extraargs=\(.*\)|extraargs=\"\1 ${EDID_ARG}\"|" "$ENV_FILE"
+              echo "extraargs=\"${EDID_ARG}\"" | sudo tee "$ENV_FILE" > /dev/null
             fi
-          else
-            echo "extraargs=\"${EDID_ARG}\"" | sudo tee -a "$ENV_FILE" > /dev/null
-          fi
-        else
-          echo "extraargs=\"${EDID_ARG}\"" | sudo tee "$ENV_FILE" > /dev/null
+
+            echo "--- 修改后的 armbianEnv.txt ---"
+            sudo cat "$ENV_FILE"
+
+            sudo sync
+            sudo umount "$BOOT_MNT"
+            sudo rmdir "$BOOT_MNT"
+            BOOT_MNT=""
         fi
-
-        echo "--- 修改后的 armbianEnv.txt ---"
-        sudo cat "$ENV_FILE"
-
-        sudo sync
-        sudo umount "$BOOT_MNT"
-        sudo rmdir "$BOOT_MNT"
-        BOOT_MNT=""
         # === 注入结束 =================================================================
 
         sudo img2simg "$loop_boot" burn/boot.simg
@@ -905,11 +913,13 @@ runs:
         burnimg="${diskimg%.img}.burn.img"
         ./AmlImg pack "$burnimg" burn/
 
-        # 用修改后的 diskimg 重新压缩覆盖原 .img.xz（让原 img 也带上新的 armbianEnv.txt）
-        # 先把原 xz 和 img 的属主改回当前用户，避免 xz -f 覆盖时权限错误
-        sudo chown "$(id -u):$(id -g)" "${diskxz[0]}" "$diskimg" 2>/dev/null || true
-        # xz 默认行为：成功压缩后删除输入文件
-        xz -f --threads=0 "$diskimg"
+        if [[ inputs.ONECLOUD_HDMI == true ]]; then
+            # 用修改后的 diskimg 重新压缩覆盖原 .img.xz（让原 img 也带上新的 armbianEnv.txt）
+            # 先把原 xz 和 img 的属主改回当前用户，避免 xz -f 覆盖时权限错误
+            sudo chown "$(id -u):$(id -g)" "${diskxz[0]}" "$diskimg" 2>/dev/null || true
+            # xz 默认行为：成功压缩后删除输入文件
+            xz -f --threads=0 "$diskimg"
+        fi
 
         # 删除解压的 img（xz -f 默认已删除，这里是兜底）
         [ -f "$diskimg" ] && rm -f "$diskimg" || true
