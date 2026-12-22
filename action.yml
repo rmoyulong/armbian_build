@@ -192,8 +192,14 @@ runs:
     - name: "开启HDMI，从固件加载EDID的功能"  
       shell: bash
       run: |
-        # 开启从固件加载EDID的功能
-        echo "CONFIG_DRM_LOAD_EDID_FIRMWARE=y" >> build/config/kernel/linux-meson-current.config
+        CFG=build/config/kernel/linux-meson-current.config
+        # 已经配置过就改写，否则追加；避免重复行
+        if grep -q '^CONFIG_DRM_LOAD_EDID_FIRMWARE=' "$CFG"; then
+          sed -i 's/^CONFIG_DRM_LOAD_EDID_FIRMWARE=.*/CONFIG_DRM_LOAD_EDID_FIRMWARE=y/' "$CFG"
+        else
+          echo 'CONFIG_DRM_LOAD_EDID_FIRMWARE=y' >> "$CFG"
+        fi
+        grep '^CONFIG_DRM_LOAD_EDID_FIRMWARE=' "$CFG"
         
     - shell: bash
       env:
@@ -633,6 +639,10 @@ runs:
         set -euo pipefail   # 比 -e 更严格：未定义变量报错、管道任一环失败报错
 
         cd build
+
+        # glob 不匹配时返回空数组而不是字面量
+        shopt -s nullglob
+
         # 明确只取一个 xz 文件，多于一个直接报错
         diskxz=(output/images/*.img.xz)
         if [[ ${#diskxz[@]} -ne 1 ]]; then
@@ -642,7 +652,7 @@ runs:
         fi
 
         echo "解压编译完成的镜像：${diskxz[0]}"
-        sudo xz -dkf "${diskxz[0]}"   # -k 保留原 xz，-f 覆盖已存在的 img 或者一行即可xz -dc "${diskxz[0]}" > "${diskxz[0]%.xz}"
+        sudo xz -dkf "${diskxz[0]}"   # -k 保留原 xz，-f 覆盖已存在的 img
         sudo chown "$(id -u):$(id -g)" "${diskxz[0]%.xz}"
 
         # 同样断言只有一个 img
@@ -664,13 +674,21 @@ runs:
         echo "分区表布局："
         sudo sfdisk -d "$diskimg" || true
 
+        # 用 match+substr 精确取出 start/size 数字，避免贪婪 gsub 在
+        # 分区名含 "start=" 等罕见场景下误解析。
         eval "$(sudo sfdisk -d "$diskimg" | awk '
           /start=/ {
             n++
-            line=$0
-            gsub(/.*start=[ ]*/, "", line); split(line, a, ","); start=a[1]+0
-            gsub(/.*size=[ ]*/,  "", line); split(line, a, ","); size=a[1]+0
-            printf "P%d_START=%d P%d_SIZE=%d ", n, start, n, size
+            start = "0"; size = "0"
+            if (match($0, /start=[ ]*[0-9]+/)) {
+              start = substr($0, RSTART, RLENGTH)
+              sub(/start=[ ]*/, "", start)
+            }
+            if (match($0, /size=[ ]*[0-9]+/)) {
+              size = substr($0, RSTART, RLENGTH)
+              sub(/size=[ ]*/, "", size)
+            }
+            printf "P%d_START=%d P%d_SIZE=%d ", n, start+0, n, size+0
           }')"
 
         START1=${P1_START:?无法从分区表解析第 1 个分区的起始扇区}
@@ -682,17 +700,26 @@ runs:
 
         loop_boot=""
         loop_root=""
+        BOOT_MNT=""
         cleanup() {
           local rc=$?
+          trap - EXIT    # 防止在 trap 里 exit 再次触发 EXIT trap
+          # 若 boot 分区还挂着，先卸载
+          if [[ -n "$BOOT_MNT" ]] && mountpoint -q "$BOOT_MNT" 2>/dev/null; then
+            sudo umount "$BOOT_MNT" 2>/dev/null || true
+            sudo rmdir  "$BOOT_MNT" 2>/dev/null || true
+          fi
           if [[ -n "$loop_boot" ]]; then
-            sudo losetup -d "$loop_boot" || true
+            sudo losetup -d "$loop_boot" 2>/dev/null || true
           fi
           if [[ -n "$loop_root" ]]; then
-            sudo losetup -d "$loop_root" || true
+            sudo losetup -d "$loop_root" 2>/dev/null || true
           fi
           exit $rc
         }
-        trap cleanup EXIT INT TERM
+        trap cleanup EXIT
+        trap 'exit 130' INT
+        trap 'exit 143' TERM
 
         loop_boot=$(sudo losetup --find --show --offset $((START1*512)) --sizelimit $((SIZE1*512)) "$diskimg")
         loop_root=$(sudo losetup --find --show --offset $((START2*512)) --sizelimit $((SIZE2*512)) "$diskimg")
@@ -705,24 +732,33 @@ runs:
         BOOT_MNT=$(mktemp -d)
         sudo mount "$loop_boot" "$BOOT_MNT"
 
-        if [ -f "$BOOT_MNT/armbianEnv.txt" ]; then
-          if grep -q '^extraargs=' "$BOOT_MNT/armbianEnv.txt"; then
-            sudo sed -i 's|^extraargs=.*|extraargs=" drm.edid_firmware=edid/1920x1080.bin "|' "$BOOT_MNT/armbianEnv.txt"
+        ENV_FILE="$BOOT_MNT/armbianEnv.txt"
+        EDID_ARG="drm.edid_firmware=edid/1920x1080.bin"
+
+        if sudo test -f "$ENV_FILE"; then
+          if sudo grep -q '^extraargs=' "$ENV_FILE"; then
+            # 已有 extraargs 行：仅当尚未包含 edid 参数时追加，保留原有内核参数
+            if sudo grep -q 'drm.edid_firmware' "$ENV_FILE"; then
+              echo "armbianEnv.txt 已包含 drm.edid_firmware，跳过修改"
+            else
+              sudo sed -i "s|^extraargs=\(.*\)|extraargs=\"\1 ${EDID_ARG}\"|" "$ENV_FILE"
+            fi
           else
-            echo 'extraargs=" drm.edid_firmware=edid/1920x1080.bin "' | sudo tee -a "$BOOT_MNT/armbianEnv.txt" > /dev/null
+            echo "extraargs=\"${EDID_ARG}\"" | sudo tee -a "$ENV_FILE" > /dev/null
           fi
         else
-          echo 'extraargs=" drm.edid_firmware=edid/1920x1080.bin "' | sudo tee "$BOOT_MNT/armbianEnv.txt" > /dev/null
+          echo "extraargs=\"${EDID_ARG}\"" | sudo tee "$ENV_FILE" > /dev/null
         fi
 
         echo "--- 修改后的 armbianEnv.txt ---"
-        sudo cat "$BOOT_MNT/armbianEnv.txt"
+        sudo cat "$ENV_FILE"
 
         sudo sync
         sudo umount "$BOOT_MNT"
         sudo rmdir "$BOOT_MNT"
+        BOOT_MNT=""
         # === 注入结束 =================================================================
-        
+
         sudo img2simg "$loop_boot" burn/boot.simg
         sudo img2simg "$loop_root" burn/rootfs.simg
 
@@ -734,27 +770,42 @@ runs:
 
         echo "burn/ 目录内容："
         ls -lh burn/
-        
-        echo -n "sha1sum $(sha1sum burn/boot.simg | awk '{print $1}')" >burn/boot.VERIFY
-        echo -n "sha1sum $(sha1sum burn/rootfs.simg | awk '{print $1}')" >burn/rootfs.VERIFY
 
-        cat <<EOF >>burn/commands.txt
-        PARTITION:boot:sparse:boot.simg
-        VERIFY:boot:normal:boot.VERIFY
-        PARTITION:rootfs:sparse:rootfs.simg
-        VERIFY:rootfs:normal:rootfs.VERIFY
-        EOF
+        # VERIFY 文件以换行结尾（AmlImg 按行解析）
+        printf 'sha1sum %s\n' "$(sha1sum burn/boot.simg   | awk '{print $1}')" > burn/boot.VERIFY
+        printf 'sha1sum %s\n' "$(sha1sum burn/rootfs.simg | awk '{print $1}')" > burn/rootfs.VERIFY
 
-        prefix=$(ls $diskimg | sed 's/\.img$//')
-        burnimg=${prefix}.burn.img
-        ./AmlImg pack $burnimg burn/
+        # 把 boot/rootfs 的烧录命令追加到 burn/commands.txt
+        # （u-boot 解包可能已经提供了 commands.txt，所以用 >> 保留原内容）
+        # 按分区名去重，防止重跑时重复追加
+        append_cmd_if_absent() {
+          local line="$1"
+          local pattern="$2"
+          if grep -qE "$pattern" burn/commands.txt 2>/dev/null; then
+            echo "commands.txt 已包含匹配 '$pattern' 的行，跳过：$line"
+          else
+            echo "$line" >> burn/commands.txt
+          fi
+        }
+        append_cmd_if_absent "PARTITION:boot:sparse:boot.simg"       "^PARTITION:boot:"
+        append_cmd_if_absent "VERIFY:boot:normal:boot.VERIFY"        "^VERIFY:boot:"
+        append_cmd_if_absent "PARTITION:rootfs:sparse:rootfs.simg"   "^PARTITION:rootfs:"
+        append_cmd_if_absent "VERIFY:rootfs:normal:rootfs.VERIFY"    "^VERIFY:rootfs:"
+
+        echo "--- commands.txt 内容 ---"
+        cat burn/commands.txt
+
+        burnimg="${diskimg%.img}.burn.img"
+        ./AmlImg pack "$burnimg" burn/
 
         # 用修改后的 diskimg 重新压缩覆盖原 .img.xz（让原 img 也带上新的 armbianEnv.txt）
-        #xz 命令的默认行为是：在成功压缩后，会自动删除原始的输入文件
+        # 先把原 xz 和 img 的属主改回当前用户，避免 xz -f 覆盖时权限错误
+        sudo chown "$(id -u):$(id -g)" "${diskxz[0]}" "$diskimg" 2>/dev/null || true
+        # xz 默认行为：成功压缩后删除输入文件
         xz -f --threads=0 "$diskimg"
 
-        # 删除解压的 img（如果还存在的话）
-        [ -f "$diskimg" ] && rm -f "$diskimg"
+        # 删除解压的 img（xz -f 默认已删除，这里是兜底）
+        [ -f "$diskimg" ] && rm -f "$diskimg" || true
 
     - name: "镜像哈希信息和压缩"
       shell: bash
