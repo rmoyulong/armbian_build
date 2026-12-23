@@ -12,7 +12,7 @@ diff --git a/arch/arm/boot/dts/amlogic/meson8b-onecloud.dts b/arch/arm/boot/dts/
 index 111111111111..222222222222 100644
 --- a/arch/arm/boot/dts/amlogic/meson8b-onecloud.dts
 +++ b/arch/arm/boot/dts/amlogic/meson8b-onecloud.dts
-@@ -80,6 +80,48 @@ blue {
+@@ -80,6 +80,49 @@ blue {
  		};
  	};
  
@@ -29,6 +29,7 @@ index 111111111111..222222222222 100644
 +
 +	sound {
 +		compatible = "amlogic,gx-sound-card";
++		model = "OneCloud";
 +
 +		assigned-clocks = <&clkc CLKID_MPLL0>,
 +				  <&clkc CLKID_MPLL1>;
@@ -61,7 +62,7 @@ index 111111111111..222222222222 100644
  	p12v: regulator-p12v {
  		compatible = "regulator-fixed";
  
-@@ -199,6 +241,10 @@ &mali {
+@@ -199,6 +242,10 @@ &mali {
  	// mali-supply = <&vcc_core>;
  };
  
@@ -72,7 +73,7 @@ index 111111111111..222222222222 100644
  &gpio {
  	gpio-line-names =
  		/*  0 */ "WIFI_SDIO_D0 PIN18 (GPIOX_0)",
-@@ -403,6 +449,18 @@ &usb1_phy {
+@@ -403,6 +450,18 @@ &usb1_phy {
  	status = "okay";
  };
  
