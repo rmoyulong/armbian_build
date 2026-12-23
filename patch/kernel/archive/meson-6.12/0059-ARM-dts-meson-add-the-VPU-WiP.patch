@@ -128,13 +128,14 @@ index 111111111111..222222222222 100644
  &efuse {
  	compatible = "amlogic,meson8-efuse";
  	clocks = <&clkc CLKID_EFUSE>;
-@@ -626,6 +702,10 @@ temperature_calib: calib@1f4 {
+@@ -626,6 +702,11 @@ temperature_calib: calib@1f4 {
  		/* only the upper two bytes are relevant */
  		reg = <0x1f4 0x4>;
  	};
 +
 +	cvbs_trimming: calib@1f8 {
 +		reg = <0x1f8 0x2>;
++		bits = <0 16>;
 +	};
  };
  
@@ -241,13 +242,14 @@ index 111111111111..222222222222 100644
  
  &efuse {
  	compatible = "amlogic,meson8b-efuse";
-@@ -557,6 +634,10 @@ temperature_calib: calib@1f4 {
+@@ -557,6 +634,11 @@ temperature_calib: calib@1f4 {
  		/* only the upper two bytes are relevant */
  		reg = <0x1f4 0x4>;
  	};
 +
 +	cvbs_trimming: calib@1f8 {
 +		reg = <0x1f8 0x2>;
++		bits = <0 16>;
 +	};
  };
  
