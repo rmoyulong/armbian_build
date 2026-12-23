@@ -1052,7 +1052,9 @@ index 000000000000..111111111111
 +static const struct drm_bridge_funcs meson_txc_hdmi_bridge_funcs = {
 +	.atomic_duplicate_state = drm_atomic_helper_bridge_duplicate_state,
 +	.atomic_destroy_state = drm_atomic_helper_bridge_destroy_state,
-+#if LINUX_VERSION_CODE < KERNEL_VERSION(7, 3, 0)
++#if LINUX_VERSION_CODE >= KERNEL_VERSION(7, 3, 0)
++	.atomic_create_state = drm_atomic_helper_bridge_create_state,
++#else
 +	.atomic_reset = drm_atomic_helper_bridge_reset,
 +#endif
 +	.attach = meson_txc_hdmi_bridge_attach,
