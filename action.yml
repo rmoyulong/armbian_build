@@ -6,7 +6,7 @@ inputs:
   ONECLOUD_VERSION: 
     description: "玩客云 armbian Linux 版本"
     required: true
-    default: "6.18.70"
+    default: "6.18.71"
 
   ONECLOUD_HDMI:
     description: "Select open HDMI"
