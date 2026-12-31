@@ -64,10 +64,15 @@ Subject: [ARCHEOLOGY] A set of patches enables consumer grade Atheros wireless
 > X-Git-Archeology:   From: Igor Pecovnik <igorpecovnik@users.noreply.github.com>
 > X-Git-Archeology:   Subject: Renaming DEV branch to EDGE (#2704)
 > X-Git-Archeology:
-> X-Git-Archeology: - Revision 5b1c1c2897a570c173c40204e98257b2dd7a74c9: https://github.com/armbian/build/commit/5b1c1c2897a570c173c40204e98257b2dd7a74c9
-> X-Git-Archeology:   Date: Thu, 04 Jan 2024 00:06:37 +0530
-> X-Git-Archeology:   From: Lane Jennison <lane@lane-fu.com>
-> X-Git-Archeology:   Subject: mvebu-edge: move to 6.6.y
+> X-Git-Archeology: - Revision b619876210d23cc34652b4b4fa15cf7f61703079: https://github.com/armbian/build/commit/b619876210d23cc34652b4b4fa15cf7f61703079
+> X-Git-Archeology:   Date: Wed, 04 Jan 2023 18:37:42 +0100
+> X-Git-Archeology:   From: Jannis <52237708+Heisath@users.noreply.github.com>
+> X-Git-Archeology:   Subject: [AR-1313] Move mvebu edge to 6.1 (#4652)
+> X-Git-Archeology:
+> X-Git-Archeology: - Revision ff8412d676dc175edaf07f3cd64e47b428f1c3b6: https://github.com/armbian/build/commit/ff8412d676dc175edaf07f3cd64e47b428f1c3b6
+> X-Git-Archeology:   Date: Mon, 05 Aug 2024 09:38:22 +0200
+> X-Git-Archeology:   From: Igor Pecovnik <igor@armbian.com>
+> X-Git-Archeology:   Subject: Add patches to 6.10 folder
 > X-Git-Archeology:
 ---
  drivers/net/wireless/ath/regd.c | 35 ++++------

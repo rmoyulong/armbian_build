@@ -19,7 +19,7 @@ index 111111111111..222222222222 100644
  #define  PCIE_SSPL_ENABLE		BIT(16)
  #define PCIE_RC_RTSTA		0x1a14
  #define PCIE_DEBUG_CTRL         0x1a60
-@@ -705,6 +706,14 @@ mvebu_pci_bridge_emul_pcie_conf_read(struct pci_bridge_emul *bridge,
+@@ -704,6 +705,14 @@ mvebu_pci_bridge_emul_pcie_conf_read(struct pci_bridge_emul *bridge,
  			  (PCI_EXP_LNKSTA_DLLLA << 16) : 0);
  		break;
  
@@ -34,7 +34,7 @@ index 111111111111..222222222222 100644
  	case PCI_EXP_SLTCTL: {
  		u16 slotctl = le16_to_cpu(bridge->pcie_conf.slotctl);
  		u16 slotsta = le16_to_cpu(bridge->pcie_conf.slotsta);
-@@ -882,6 +891,17 @@ mvebu_pci_bridge_emul_pcie_conf_write(struct pci_bridge_emul *bridge,
+@@ -881,6 +890,17 @@ mvebu_pci_bridge_emul_pcie_conf_write(struct pci_bridge_emul *bridge,
  		mvebu_writel(port, new, PCIE_CAP_PCIEXP + PCI_EXP_LNKCTL);
  		break;
  
